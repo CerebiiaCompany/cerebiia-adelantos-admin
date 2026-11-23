@@ -134,7 +134,7 @@ export function SolicitudDetalleDrawer({ solicitudId, onClose }: Props) {
     <Dialog open={!!solicitudId} onOpenChange={(open) => !open && onClose()}>
       <DialogContent className="w-[95vw] sm:max-w-4xl max-h-[92svh] overflow-y-auto p-0 rounded-2xl sm:rounded-3xl border bg-background shadow-2xl">
         {/* HEADER */}
-        <div className="p-4 sm:p-6 border-b bg-gradient-to-br from-primary/10 via-background to-purple-500/5 dark:from-primary/20 dark:via-background dark:to-purple-950/20">
+        <div className="p-4 sm:p-6 border-b bg-gradient-to-br from-primary/10 via-background to-primary/5 dark:from-primary/20 dark:via-background dark:to-brand-lime/10">
           <div className="flex items-center gap-3">
             <div className="size-10 rounded-xl sm:rounded-2xl bg-primary/15 text-primary grid place-items-center shrink-0">
               <FileText className="size-5" />

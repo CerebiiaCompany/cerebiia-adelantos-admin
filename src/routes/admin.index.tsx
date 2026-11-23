@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { estadoLabel } from "@/lib/admin-store";
 import { useAdelantoParametros } from "@/hooks/use-adelanto-parametros";
 import { useDashboardAdelantos } from "@/hooks/use-dashboard-adelantos";
@@ -15,8 +15,6 @@ import {
 } from "@/lib/dashboard-periodo";
 import { ESTADO_TEXT_CLASSES } from "@/lib/adelanto-estado";
 import { getStoredUser } from "@/lib/auth-storage";
-import { PageHeader } from "@/components/admin/page-header";
-import { AdminMetricCard } from "@/components/admin/admin-metric-card";
 import { AnimatedNumber } from "@/components/admin/animated-number";
 import { DashboardEmpresaChart, DashboardTrendChart } from "@/components/admin/dashboard-charts";
 import { useDashboardAnimationKey } from "@/hooks/use-dashboard-animation-key";
@@ -29,7 +27,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Wallet, CheckCircle2, TrendingUp, ArrowUpRight, Coins, Users, Loader2 } from "lucide-react";
+import { Loader2 } from "lucide-react";
 
 export const Route = createFileRoute("/admin/")({
   head: () => ({ meta: [{ title: "Inicio — Panel" }] }),
@@ -89,120 +87,104 @@ function Dashboard() {
 
   return (
     <div className="admin-page animate-fade-in">
-      <PageHeader
-        icon={greeting.icon}
-        title={greeting.title}
-        description={greeting.description}
-        iconContainerClassName={greeting.iconContainerClassName}
-        iconClassName={greeting.iconClassName}
-        iconAnimationClassName={greeting.iconAnimationClassName}
-        className="lg:items-center"
-        actions={
-          <div className="flex flex-col sm:flex-row sm:items-end gap-3">
-            <div className="space-y-1.5">
-              <Label className="text-xs text-muted-foreground">Periodo</Label>
-              <Select value={periodoKey} onValueChange={setPeriodoKey}>
-                <SelectTrigger className="w-full sm:w-[240px]">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value={PERIODO_HISTORICO}>Histórico (toda la vida)</SelectItem>
-                  {monthOptions.map((m) => (
-                    <SelectItem key={m} value={m} className="capitalize">
-                      {periodoLabel(m)}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
+      <section className="admin-hero" aria-labelledby="dashboard-greeting">
+        <div className="relative flex flex-col gap-5 sm:flex-row sm:items-start sm:justify-between">
+          <div className="min-w-0">
+            <h1
+              id="dashboard-greeting"
+              className="font-display text-2xl sm:text-[32px] font-extrabold leading-tight tracking-[-0.035em]"
+            >
+              {greeting.title}
+            </h1>
+            <p className="mt-1.5 text-sm sm:text-base text-brand-lavender">
+              {greeting.description}
+            </p>
           </div>
-        }
-      />
+          <div className="w-full sm:w-[240px] space-y-1.5">
+            <Label htmlFor="dashboard-periodo" className="text-xs text-brand-lavender">
+              Periodo
+            </Label>
+            <Select value={periodoKey} onValueChange={setPeriodoKey}>
+              <SelectTrigger
+                id="dashboard-periodo"
+                className="w-full border-white/15 bg-white/[0.08] text-white focus:ring-brand-lime [&>svg]:text-brand-lavender"
+              >
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value={PERIODO_HISTORICO}>Histórico (toda la vida)</SelectItem>
+                {monthOptions.map((m) => (
+                  <SelectItem key={m} value={m} className="capitalize">
+                    {periodoLabel(m)}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+        </div>
 
-      {loading && (
-        <p className="text-sm text-muted-foreground flex items-center gap-2 mb-4">
-          <Loader2 className="size-4 animate-spin" />
-          Cargando métricas del servidor…
-        </p>
-      )}
+        <div className="relative mt-8 grid gap-6 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,2fr)] lg:items-end">
+          <div className="min-w-0">
+            <p className="text-sm font-medium text-brand-lavender">
+              Monto adelantado
+            </p>
+            <p className="admin-hero-figure mt-2 text-[40px] sm:text-6xl text-brand-lime break-words">
+              <AnimatedNumber
+                value={stats.montoAdelantado}
+                format="currency"
+                animationKey={animationKey}
+                delay={120}
+              />
+            </p>
+            {loading && (
+              <p className="mt-3 flex items-center gap-2 text-xs text-brand-lavender">
+                <Loader2 className="size-3.5 animate-spin" />
+                Actualizando cifras…
+              </p>
+            )}
+          </div>
 
-      <section className="grid grid-cols-2 sm:grid-cols-2 xl:grid-cols-5 gap-2.5 sm:gap-4">
-        <AdminMetricCard
-          label="Empleados activos"
-          iconTone="building"
-          value={
-            <AnimatedNumber value={stats.empleadosActivos} animationKey={animationKey} delay={0} />
-          }
-          sub={
-            <>
-              de{" "}
-              <AnimatedNumber value={stats.totalEmpleados} animationKey={animationKey} delay={60} />{" "}
-              registrados
-            </>
-          }
-          icon={Users}
-        />
-        <AdminMetricCard
-          label="Adelantos totales"
-          iconTone="wallet"
-          value={
-            <AnimatedNumber value={stats.totalAdelantos} animationKey={animationKey} delay={80} />
-          }
-          sub={<span className="capitalize">{periodoSub}</span>}
-          icon={Wallet}
-        />
-        <AdminMetricCard
-          label="Monto adelantado"
-          iconTone="trending"
-          value={
-            <AnimatedNumber
-              value={stats.montoAdelantado}
-              format="currency"
-              animationKey={animationKey}
-              delay={160}
+          <dl className="grid grid-cols-2 gap-x-5 gap-y-4 sm:grid-cols-4 sm:gap-0">
+            <HeroStat
+              label="Pagado a empleados"
+              value={
+                <AnimatedNumber value={stats.pagado} format="currency" animationKey={animationKey} delay={200} />
+              }
+              sub="Desembolsos confirmados"
             />
-          }
-          sub={
-            <span className="flex items-center gap-1 capitalize">
-              <ArrowUpRight className="size-3.5 text-primary shrink-0" />
-              {periodoSub}
-            </span>
-          }
-          icon={TrendingUp}
-          accent
-        />
-        <AdminMetricCard
-          label="Pagado a empleados"
-          iconTone="success"
-          value={
-            <AnimatedNumber
-              value={stats.pagado}
-              format="currency"
-              animationKey={animationKey}
-              delay={240}
+            <HeroStat
+              label="Comisión"
+              value={
+                <AnimatedNumber
+                  value={stats.comisionEstimada}
+                  format="currency"
+                  animationKey={animationKey}
+                  delay={260}
+                />
+              }
+              sub={
+                stats.tasaAprobacion != null
+                  ? `Aprobación ${stats.tasaAprobacion.toFixed(0)}%`
+                  : "Estimada por tarifa"
+              }
             />
-          }
-          sub="desembolsos confirmados"
-          icon={CheckCircle2}
-        />
-        <AdminMetricCard
-          label="Comisión (pagados)"
-          iconTone="trending"
-          value={
-            <AnimatedNumber
-              value={stats.comisionEstimada}
-              format="currency"
-              animationKey={animationKey}
-              delay={320}
+            <HeroStat
+              label="Adelantos"
+              value={<AnimatedNumber value={stats.totalAdelantos} animationKey={animationKey} delay={320} />}
+              sub="Solicitudes del periodo"
             />
-          }
-          sub={
-            stats.tasaAprobacion != null
-              ? `Tasa aprobación: ${stats.tasaAprobacion.toFixed(0)}%`
-              : "estimado por tarifa × cuotas"
-          }
-          icon={Coins}
-        />
+            <HeroStat
+              label="Empleados activos"
+              value={<AnimatedNumber value={stats.empleadosActivos} animationKey={animationKey} delay={380} />}
+              sub={
+                <>
+                  de <AnimatedNumber value={stats.totalEmpleados} animationKey={animationKey} delay={420} />{" "}
+                  registrados
+                </>
+              }
+            />
+          </dl>
+        </div>
       </section>
 
       <DashboardTrendChart adelantos={[]} trendData={trendData} animationKey={animationKey} />
@@ -219,13 +201,13 @@ function Dashboard() {
 
         <div className="admin-panel-card">
           <h2 className="admin-section-title text-lg mb-1">Solicitudes recientes</h2>
-          <p className="admin-section-subtitle text-base mb-5 capitalize">
-            Últimas 6 · {periodoSub}
+          <p className="admin-section-subtitle text-base mb-5">
+            Las 6 más nuevas del periodo
           </p>
           <div className="divide-y divide-border">
             {recientes.map((a, index) => (
               <div key={a.id} className="py-3 sm:py-4 flex items-center gap-3 sm:gap-4">
-                <div className="size-9 sm:size-10 rounded-lg bg-muted grid place-items-center text-xs sm:text-sm font-semibold shrink-0">
+                <div className="size-9 sm:size-10 rounded-xl bg-primary/[0.06] text-primary grid place-items-center text-xs sm:text-sm font-bold shrink-0">
                   {a.empleadoNombre.split(" ").map((n) => n[0]).slice(0, 2).join("")}
                 </div>
                 <div className="min-w-0 flex-1">
@@ -259,6 +241,18 @@ function Dashboard() {
           </div>
         </div>
       </section>
+    </div>
+  );
+}
+
+function HeroStat({ label, value, sub }: { label: string; value: ReactNode; sub: ReactNode }) {
+  return (
+    <div className="admin-hero-stat">
+      <dt className="text-xs sm:text-[13px] font-medium text-brand-lavender">{label}</dt>
+      <dd className="mt-1.5 font-display text-xl sm:text-2xl font-extrabold tracking-[-0.03em] tabular-nums break-words">
+        {value}
+      </dd>
+      <dd className="mt-1 text-xs text-brand-lavender/80 line-clamp-1">{sub}</dd>
     </div>
   );
 }

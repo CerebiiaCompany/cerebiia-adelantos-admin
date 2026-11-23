@@ -191,7 +191,7 @@ export const LOGRO_ICON_MAP: Record<string, LucideIcon> = {
 };
 
 export const PRESET_COLORS = [
-  { hex: "#9333EA", label: "Violeta Cerebiia", bg: "bg-purple-500", border: "border-purple-500/30" },
+  { hex: "#9333EA", label: "Violeta", bg: "bg-purple-500", border: "border-purple-500/30" },
   { hex: "#2563EB", label: "Azul Eléctrico", bg: "bg-blue-600", border: "border-blue-500/30" },
   { hex: "#10B981", label: "Verde Esmeralda", bg: "bg-emerald-500", border: "border-emerald-500/30" },
   { hex: "#F59E0B", label: "Dorado Ámbar", bg: "bg-amber-500", border: "border-amber-500/30" },

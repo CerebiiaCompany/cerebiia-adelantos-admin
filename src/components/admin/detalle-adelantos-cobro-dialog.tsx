@@ -155,16 +155,16 @@ export function DetalleAdelantosCobroDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="w-[96vw] sm:max-w-5xl xl:max-w-6xl max-h-[92svh] sm:max-h-[92vh] overflow-y-auto sm:overflow-hidden flex flex-col p-0 rounded-2xl sm:rounded-3xl border bg-background shadow-2xl">
         {/* HEADER */}
-        <div className="p-4 sm:p-6 border-b bg-gradient-to-br from-indigo-500/10 via-background to-purple-500/5 dark:from-indigo-950/30 dark:via-background dark:to-purple-950/20 shrink-0">
+        <div className="p-4 sm:p-6 border-b bg-gradient-to-br from-primary/10 via-background to-primary/5 dark:from-brand-lime/10 dark:via-background dark:to-brand-lime/10 shrink-0">
           <div className="flex items-start justify-between gap-4">
             <div className="flex items-center gap-3">
-              <div className="size-10 sm:size-12 rounded-xl sm:rounded-2xl bg-gradient-to-br from-indigo-600 to-purple-700 text-white grid place-items-center shadow-lg shadow-indigo-600/25 shrink-0">
+              <div className="size-10 sm:size-12 rounded-xl sm:rounded-2xl bg-gradient-to-br from-brand-indigo to-brand-indigo text-white grid place-items-center shadow-lg shadow-primary/25 shrink-0">
                 <ReceiptText className="size-5 sm:size-6" />
               </div>
               <div>
                 <DialogTitle className="text-lg sm:text-xl font-bold tracking-tight text-foreground flex items-center gap-2 flex-wrap">
                   Adelantos y Cuotas a Cobrar
-                  <span className="text-xs px-2.5 py-0.5 rounded-full font-semibold bg-indigo-100 text-indigo-800 dark:bg-indigo-950 dark:text-indigo-300 border border-indigo-200/50">
+                  <span className="text-xs px-2.5 py-0.5 rounded-full font-semibold bg-primary/5 text-primary dark:bg-brand-lime/10 dark:text-brand-lime border border-primary/20">
                     {periodoLabel || periodo}
                   </span>
                 </DialogTitle>
@@ -227,7 +227,7 @@ export function DetalleAdelantosCobroDialog({
 
             <div className="p-2.5 sm:p-3.5 rounded-xl sm:rounded-2xl border border-border/80 bg-muted/30 shadow-xs">
               <p className="text-[10px] sm:text-[11px] font-medium text-muted-foreground flex items-center gap-1.5">
-                <Layers className="size-3.5 text-purple-600" /> Cuotas en periodo
+                <Layers className="size-3.5 text-primary" /> Cuotas en periodo
               </p>
               <p className="text-base sm:text-xl font-bold text-foreground mt-1 font-mono tracking-tight">
                 {totalCuotas}
@@ -380,7 +380,7 @@ export function DetalleAdelantosCobroDialog({
                                       pctPagado === 100
                                         ? "bg-gradient-to-r from-emerald-500 to-teal-600"
                                         : pctPagado > 0
-                                          ? "bg-gradient-to-r from-blue-600 via-indigo-600 to-purple-600"
+                                          ? "bg-gradient-to-r from-blue-600 via-brand-indigo to-brand-indigo"
                                           : "bg-transparent"
                                     }`}
                                     style={{ width: `${pctPagado}%` }}
@@ -391,7 +391,7 @@ export function DetalleAdelantosCobroDialog({
                                     pctPagado === 100
                                       ? "text-emerald-600 dark:text-emerald-400"
                                       : pctPagado > 0
-                                        ? "text-indigo-600 dark:text-indigo-400"
+                                        ? "text-primary dark:text-brand-lime"
                                         : "text-amber-600 dark:text-amber-400"
                                   }`}
                                 >

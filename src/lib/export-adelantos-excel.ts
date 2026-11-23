@@ -138,7 +138,7 @@ export function exportAdelantosExcel(
     });
   };
 
-  setRow(rowIndex, ["CEREBIIA — Reporte de adelantos"], {
+  setRow(rowIndex, ["ZÜPA — Reporte de adelantos"], {
     font: { bold: true, sz: 16, color: { rgb: BRAND } },
     alignment: { vertical: "center" },
   });

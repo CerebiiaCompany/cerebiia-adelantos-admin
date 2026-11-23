@@ -170,15 +170,15 @@ export function InformeCuotasLiberadasDialog({
               </p>
             </div>
 
-            <div className="p-3.5 rounded-2xl border border-purple-200/80 bg-purple-50/50 dark:border-purple-900/50 dark:bg-purple-950/20">
-              <div className="flex items-center gap-2 text-xs font-semibold text-purple-900 dark:text-purple-300">
-                <Sparkles className="size-4 text-purple-600 dark:text-purple-400" />
+            <div className="p-3.5 rounded-2xl border border-primary/20 bg-primary/5 dark:border-brand-lime/20 dark:bg-brand-lime/10">
+              <div className="flex items-center gap-2 text-xs font-semibold text-primary dark:text-brand-lime">
+                <Sparkles className="size-4 text-primary dark:text-brand-lime" />
                 Cuotas amortizadas
               </div>
-              <p className="text-xl font-bold text-purple-950 dark:text-purple-200 mt-1 font-mono">
+              <p className="text-xl font-bold text-primary dark:text-brand-lime mt-1 font-mono">
                 {informe.cuotas_liberadas || detalles.length}
               </p>
-              <p className="text-[11px] text-purple-700 dark:text-purple-400 mt-0.5">
+              <p className="text-[11px] text-primary dark:text-brand-lime mt-0.5">
                 Marcadas como pagadas
               </p>
             </div>

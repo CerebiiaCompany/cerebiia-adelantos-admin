@@ -561,7 +561,7 @@ function ControlPagosPage() {
                                 <Button
                                   size="icon"
                                   variant="ghost"
-                                  className="size-7 rounded-lg text-muted-foreground/80 hover:text-indigo-600 hover:bg-indigo-50 dark:hover:bg-indigo-950/50 dark:hover:text-indigo-400 transition-colors shrink-0 cursor-pointer"
+                                  className="size-7 rounded-lg text-muted-foreground/80 hover:text-primary hover:bg-primary/5 dark:hover:bg-brand-lime/10 dark:hover:text-brand-lime transition-colors shrink-0 cursor-pointer"
                                   onClick={() => {
                                     setDetalleModalEmpresa(row);
                                     setDetalleModalOpen(true);

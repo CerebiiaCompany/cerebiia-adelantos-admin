@@ -109,9 +109,9 @@ export function NotificationsDropdown() {
         className="w-[22rem] sm:w-[24rem] max-w-[calc(100vw-2rem)] rounded-3xl p-0 shadow-2xl border border-primary/20 dark:border-border/80 overflow-hidden bg-card/98 backdrop-blur-xl animate-in fade-in-0 zoom-in-95"
       >
         {/* HEADER */}
-        <div className="p-5 flex items-center justify-between gap-3 border-b border-border/50 bg-gradient-to-r from-primary/5 via-background to-purple-500/5">
+        <div className="p-5 flex items-center justify-between gap-3 border-b border-border/50 bg-gradient-to-r from-primary/5 via-background to-primary/5">
           <div className="flex items-center gap-3.5">
-            <div className="size-12 rounded-2xl bg-gradient-to-br from-primary to-purple-700 text-primary-foreground grid place-items-center shadow-md shadow-primary/25 shrink-0">
+            <div className="size-12 rounded-2xl bg-gradient-to-br from-primary to-brand-indigo text-primary-foreground grid place-items-center shadow-md shadow-primary/25 shrink-0">
               <Bell className="size-6" strokeWidth={2.25} />
             </div>
 

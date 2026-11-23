@@ -69,8 +69,8 @@ type EstadoKey = keyof typeof ESTADO_CONFIG;
 const ESTADO_KEYS: EstadoKey[] = ["pagado", "aprobado", "en_revision", "solicitado", "rechazado"];
 
 const EMPRESA_BAR_COLORS = [
-  { start: "#8B5CF6", end: "#6D28D9" }, // Violet
-  { start: "#6366F1", end: "#4338CA" }, // Indigo
+  { start: "#3B3391", end: "#141239" }, // ZÜPA navy
+  { start: "#D4FD72", end: "#9ED62A" }, // ZÜPA lima
   { start: "#3B82F6", end: "#1D4ED8" }, // Blue
   { start: "#06B6D4", end: "#0E7490" }, // Cyan
   { start: "#EC4899", end: "#BE185D" }, // Pink
@@ -110,15 +110,13 @@ export function DashboardTrendChart({
     return { totalMonto, totalSolicitudes, totalPagado, efectividad };
   }, [data]);
   return (
-    <div className={cn("admin-panel-card bg-primary/[0.035] dark:bg-primary/[0.06] border border-primary/20 shadow-md relative overflow-hidden transition-all duration-300", className)}>
-      {/* Background ambient glow */}
-      <div className="absolute top-0 right-0 w-96 h-96 bg-primary/10 rounded-full blur-3xl pointer-events-none" />
+    <div className={cn("admin-panel-card relative overflow-hidden", className)}>
 
       {/* HEADER DE LA GRÁFICA */}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between mb-6 relative z-10">
         <div>
           <div className="flex items-center gap-2.5">
-            <div className="size-8 rounded-xl bg-primary/15 dark:bg-primary/25 border border-primary/30 text-primary grid place-items-center shadow-xs">
+            <div className="size-9 rounded-xl bg-brand-navy text-brand-lime grid place-items-center">
               <TrendingUp className="size-4" />
             </div>
             <div>
@@ -140,7 +138,7 @@ export function DashboardTrendChart({
             className={cn(
               "flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all duration-200",
               viewMode === "stacked"
-                ? "bg-white dark:bg-slate-800 text-primary shadow-xs ring-1 ring-primary/20"
+                ? "bg-brand-navy text-brand-lime shadow-xs"
                 : "text-slate-600 dark:text-slate-400 hover:text-primary hover:bg-primary/10",
             )}
             title="Ver desglose por estados"
@@ -155,7 +153,7 @@ export function DashboardTrendChart({
             className={cn(
               "flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all duration-200",
               viewMode === "area"
-                ? "bg-white dark:bg-slate-800 text-primary shadow-xs ring-1 ring-primary/20"
+                ? "bg-brand-navy text-brand-lime shadow-xs"
                 : "text-slate-600 dark:text-slate-400 hover:text-primary hover:bg-primary/10",
             )}
             title="Ver tendencia de volumen continuo"
@@ -170,7 +168,7 @@ export function DashboardTrendChart({
             className={cn(
               "flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all duration-200",
               viewMode === "count"
-                ? "bg-white dark:bg-slate-800 text-primary shadow-xs ring-1 ring-primary/20"
+                ? "bg-brand-navy text-brand-lime shadow-xs"
                 : "text-slate-600 dark:text-slate-400 hover:text-primary hover:bg-primary/10",
             )}
             title="Ver cantidad de solicitudes"
@@ -183,38 +181,38 @@ export function DashboardTrendChart({
 
       {/* KPI PILLS RESUMEN */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 mb-6">
-        <div className="px-3.5 py-2 rounded-xl bg-primary/10 border border-primary/20">
-          <p className="text-[11px] font-semibold text-primary uppercase tracking-wider">
-            Total Solicitado
+        <div className="px-3.5 py-2 rounded-xl bg-muted/70">
+          <p className="text-xs font-medium text-muted-foreground">
+            Total solicitado
           </p>
-          <p className="text-sm sm:text-base font-extrabold text-slate-800 dark:text-slate-100 tabular-nums">
+          <p className="text-sm sm:text-base font-extrabold text-foreground tabular-nums">
             {formatCOP(summary.totalMonto)}
           </p>
         </div>
 
-        <div className="px-3.5 py-2 rounded-xl bg-emerald-500/10 border border-emerald-500/20">
-          <p className="text-[11px] font-semibold text-emerald-600 dark:text-emerald-400 uppercase tracking-wider">
-            Total Pagado
+        <div className="px-3.5 py-2 rounded-xl bg-muted/70">
+          <p className="text-xs font-medium text-muted-foreground">
+            Total pagado
           </p>
           <p className="text-sm sm:text-base font-extrabold text-emerald-700 dark:text-emerald-300 tabular-nums">
             {formatCOP(summary.totalPagado)}
           </p>
         </div>
 
-        <div className="px-3.5 py-2 rounded-xl bg-purple-500/10 border border-purple-500/20">
-          <p className="text-[11px] font-semibold text-purple-600 dark:text-purple-400 uppercase tracking-wider">
+        <div className="px-3.5 py-2 rounded-xl bg-muted/70">
+          <p className="text-xs font-medium text-muted-foreground">
             Solicitudes
           </p>
-          <p className="text-sm sm:text-base font-extrabold text-purple-700 dark:text-purple-300 tabular-nums">
+          <p className="text-sm sm:text-base font-extrabold text-foreground tabular-nums">
             {summary.totalSolicitudes} {summary.totalSolicitudes === 1 ? "unidad" : "totales"}
           </p>
         </div>
 
-        <div className="px-3.5 py-2 rounded-xl bg-blue-500/10 border border-blue-500/20">
-          <p className="text-[11px] font-semibold text-blue-600 dark:text-blue-400 uppercase tracking-wider">
-            Tasa de Cobro
+        <div className="px-3.5 py-2 rounded-xl bg-muted/70">
+          <p className="text-xs font-medium text-muted-foreground">
+            Tasa de cobro
           </p>
-          <p className="text-sm sm:text-base font-extrabold text-blue-700 dark:text-blue-300 tabular-nums">
+          <p className="text-sm sm:text-base font-extrabold text-foreground tabular-nums">
             {summary.efectividad.toFixed(1)}%
           </p>
         </div>
@@ -240,8 +238,8 @@ export function DashboardTrendChart({
                   );
                 })}
                 <linearGradient id="lineGrad" x1="0" y1="0" x2="1" y2="0">
-                  <stop offset="0%" stopColor="#8B5CF6" />
-                  <stop offset="100%" stopColor="#EC4899" />
+                  <stop offset="0%" stopColor="#141239" />
+                  <stop offset="100%" stopColor="#3B3391" />
                 </linearGradient>
               </defs>
 
@@ -274,7 +272,7 @@ export function DashboardTrendChart({
                 tickMargin={8}
                 width={isMobile ? 24 : 32}
                 allowDecimals={false}
-                className="text-xs font-semibold fill-purple-500"
+                className="text-xs font-semibold fill-primary"
                 domain={[0, Math.ceil(peakCount * 1.25)]}
               />
 
@@ -292,7 +290,7 @@ export function DashboardTrendChart({
                         <span className="font-bold text-sm text-slate-800 dark:text-slate-100 capitalize">
                           {label}
                         </span>
-                        <span className="px-2 py-0.5 rounded-full bg-purple-50 dark:bg-purple-950/60 text-purple-600 dark:text-purple-300 font-bold">
+                        <span className="px-2 py-0.5 rounded-full bg-primary/5 dark:bg-brand-lime/10 text-primary dark:text-brand-lime font-bold">
                           {row.cantidad} {row.cantidad === 1 ? "solicitud" : "solicitudes"}
                         </span>
                       </div>
@@ -329,7 +327,7 @@ export function DashboardTrendChart({
 
                         <div className="border-t border-slate-100 dark:border-slate-800 pt-2 mt-2 flex items-center justify-between font-extrabold text-slate-900 dark:text-white">
                           <span>Total del mes</span>
-                          <span className="text-purple-600 dark:text-purple-400 tabular-nums">
+                          <span className="text-primary dark:text-brand-lime tabular-nums">
                             {formatCOP(row.total)}
                           </span>
                         </div>
@@ -364,12 +362,12 @@ export function DashboardTrendChart({
                 dot={{
                   r: 5,
                   fill: "#FFFFFF",
-                  stroke: "#8B5CF6",
+                  stroke: "#141239",
                   strokeWidth: 2.5,
                 }}
                 activeDot={{
                   r: 7,
-                  fill: "#8B5CF6",
+                  fill: "#141239",
                   stroke: "#FFFFFF",
                   strokeWidth: 2.5,
                 }}
@@ -384,8 +382,8 @@ export function DashboardTrendChart({
             >
               <defs>
                 <linearGradient id="areaTotalGrad" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor="#7C3AED" stopOpacity={0.45} />
-                  <stop offset="100%" stopColor="#7C3AED" stopOpacity={0.02} />
+                  <stop offset="0%" stopColor="#141239" stopOpacity={0.35} />
+                  <stop offset="100%" stopColor="#141239" stopOpacity={0.02} />
                 </linearGradient>
                 <linearGradient id="areaPagadoGrad" x1="0" y1="0" x2="0" y2="1">
                   <stop offset="0%" stopColor="#10B981" stopOpacity={0.4} />
@@ -425,7 +423,7 @@ export function DashboardTrendChart({
                       </p>
                       <div className="space-y-1">
                         <div className="flex justify-between">
-                          <span className="text-purple-600 font-medium">Monto Total:</span>
+                          <span className="text-primary font-medium">Monto Total:</span>
                           <span className="font-extrabold">{formatCOP(row.total)}</span>
                         </div>
                         <div className="flex justify-between">
@@ -446,7 +444,7 @@ export function DashboardTrendChart({
                 type="monotone"
                 dataKey="total"
                 name="Total Solicitado"
-                stroke="#7C3AED"
+                stroke="#141239"
                 strokeWidth={3}
                 fill="url(#areaTotalGrad)"
                 isAnimationActive
@@ -469,8 +467,8 @@ export function DashboardTrendChart({
             >
               <defs>
                 <linearGradient id="barCountGrad" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor="#6366F1" stopOpacity={1} />
-                  <stop offset="100%" stopColor="#4F46E5" stopOpacity={0.85} />
+                  <stop offset="0%" stopColor="#3B3391" stopOpacity={1} />
+                  <stop offset="100%" stopColor="#141239" stopOpacity={0.9} />
                 </linearGradient>
               </defs>
 
@@ -502,7 +500,7 @@ export function DashboardTrendChart({
                   return (
                     <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white/95 dark:bg-slate-900/95 p-3 shadow-lg text-xs">
                       <p className="font-bold text-slate-800 dark:text-slate-100 capitalize">{label}</p>
-                      <p className="text-purple-600 font-extrabold text-sm mt-1">{row.cantidad} solicitudes</p>
+                      <p className="text-primary font-extrabold text-sm mt-1">{row.cantidad} solicitudes</p>
                       <p className="text-slate-400 text-[11px]">Monto: {formatCOP(row.total)}</p>
                     </div>
                   );
@@ -539,8 +537,8 @@ export function DashboardTrendChart({
         })}
 
         <div className="flex items-center gap-2">
-          <span className="h-1 w-4 rounded-full bg-gradient-to-r from-purple-500 to-pink-500" />
-          <span className="font-semibold text-purple-600 dark:text-purple-400">
+          <span className="h-1 w-4 rounded-full bg-gradient-to-r from-primary to-accent" />
+          <span className="font-semibold text-primary dark:text-brand-lime">
             Curva Solicitudes
           </span>
         </div>
@@ -566,7 +564,7 @@ export function DashboardEmpresaChart({
   const chartHeight = Math.max(240, data.length * 54 + 52);
 
   return (
-    <div className={cn("admin-panel-card bg-primary/[0.035] dark:bg-primary/[0.06] border border-primary/20 shadow-md h-full flex flex-col relative overflow-hidden", className)}>
+    <div className={cn("admin-panel-card h-full flex flex-col relative overflow-hidden", className)}>
       <div className="mb-5 flex items-center justify-between">
         <div>
           <h2 className="admin-section-title text-lg font-bold text-slate-800 dark:text-slate-100">
@@ -578,7 +576,7 @@ export function DashboardEmpresaChart({
         </div>
 
         {data.length > 0 && (
-          <span className="px-2.5 py-1 rounded-full bg-purple-50 dark:bg-purple-950/50 text-purple-600 dark:text-purple-300 text-xs font-bold border border-purple-200/60 dark:border-purple-800/40">
+          <span className="px-2.5 py-1 rounded-full bg-primary/5 dark:bg-brand-lime/10 text-primary dark:text-brand-lime text-xs font-bold border border-primary/20 dark:border-brand-lime/20">
             {data.length} {data.length === 1 ? "empresa" : "empresas"}
           </span>
         )}
@@ -635,7 +633,7 @@ export function DashboardEmpresaChart({
                       {row.cantidad} adelanto{row.cantidad === 1 ? "" : "s"}
                       {!row.activa ? " · Inactiva" : ""}
                     </p>
-                    <p className="font-extrabold text-purple-600 dark:text-purple-400 text-sm mt-1.5 tabular-nums">
+                    <p className="font-extrabold text-primary dark:text-brand-lime text-sm mt-1.5 tabular-nums">
                       {formatCOP(row.total)}
                     </p>
                   </div>

@@ -33,21 +33,21 @@ export function PageHeader({
       <div className="flex min-w-0 items-center gap-3">
         <div
           className={cn(
-            "flex h-12 w-12 shrink-0 items-center justify-center rounded-full",
-            iconContainerClassName ?? "border border-primary/10 bg-primary/10",
+            "flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl",
+            iconContainerClassName ?? "bg-brand-navy",
           )}
         >
           <Icon
             className={cn(
               "h-6 w-6 will-change-transform",
               iconAnimationClassName,
-              iconClassName ?? "text-primary",
+              iconClassName ?? "text-brand-lime",
             )}
             strokeWidth={2.25}
           />
         </div>
         <div className="min-w-0 flex-1">
-          <h1 className="font-display text-xl sm:text-2xl font-bold leading-tight text-foreground">
+          <h1 className="font-display text-xl sm:text-[26px] font-extrabold leading-tight tracking-[-0.03em] text-foreground">
             {title}
           </h1>
           {description ? (

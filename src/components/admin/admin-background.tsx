@@ -38,13 +38,13 @@ function WaveLayer({ path, fill, className, duration, delay }: WaveLayerProps) {
 }
 
 /**
- * Tres olas sólidas en tonos lavanda/violeta del diseño
+ * Tres olas sólidas en tonos noche muy suaves de ZÜPA
  * (sin bandas de color horizontales por degradado).
  */
 const WAVE_COLORS = {
-  back: "hsl(262 55% 92%)",
-  mid: "hsl(262 50% 88%)",
-  front: "hsl(262 48% 84%)",
+  back: "hsl(243 30% 95%)",
+  mid: "hsl(243 28% 93%)",
+  front: "hsl(243 26% 91%)",
 } as const;
 
 export function AdminBackground() {

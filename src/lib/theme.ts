@@ -3,10 +3,10 @@ export const PANEL_BG = "hsl(var(--background))";
 export const PANEL_BG_ALT = "hsl(var(--shell-surface))";
 
 /** Solo pantalla de login Super Admin */
-export const LOGIN_FORM_BG = "#F5F3FF";
+export const LOGIN_FORM_BG = "#F6F6FB";
 export const LOGIN_LEFT_GRADIENT =
-  "linear-gradient(145deg, #5B21B6 0%, #7C3AED 38%, #8B5CF6 68%, #C4B5FD 100%)";
-export const LOGIN_PRIMARY = "#8B5CF6";
+  "linear-gradient(145deg, #0D0B26 0%, #141239 38%, #241F5C 72%, #3B3391 100%)";
+export const LOGIN_PRIMARY = "#141239";
 
 export function getUserInitials(fullName: string, email: string): string {
   const parts = fullName.trim().split(/\s+/).filter(Boolean);

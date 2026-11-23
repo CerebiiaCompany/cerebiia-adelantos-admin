@@ -1,4 +1,5 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { APP_NAME, COMPANY_NAME } from "@/lib/brand";
 import { useEffect, useState } from "react";
 import { login, validateSession, AuthError } from "@/lib/auth";
 import {
@@ -24,68 +25,7 @@ import {
 import {
   BRAND_GRADIENT,
   LOGIN_FORM_BG,
-  LOGIN_LEFT_GRADIENT,
 } from "@/lib/theme";
-
-function outlineShape(stroke = "rgba(255,255,255,0.28)") {
-  return {
-    fill: "none",
-    stroke,
-    strokeWidth: 1.75,
-  };
-}
-
-function LeftPanelShapes() {
-  const shape = outlineShape();
-
-  return (
-    <svg
-      className="pointer-events-none absolute inset-0 size-full"
-      viewBox="0 0 800 900"
-      preserveAspectRatio="xMidYMid slice"
-      aria-hidden
-    >
-      <g className="login-shape login-shape-1">
-        <circle cx="680" cy="100" r="150" {...shape} />
-      </g>
-      <g className="login-shape login-shape-2">
-        <circle cx="120" cy="180" r="56" {...shape} stroke="rgba(255,255,255,0.18)" />
-      </g>
-      <g className="login-shape login-shape-3" transform="rotate(12 65 705)">
-        <rect x="-20" y="620" width="170" height="170" rx="32" {...shape} />
-      </g>
-      <g className="login-shape login-shape-4">
-        <circle cx="120" cy="420" r="48" {...shape} stroke="rgba(255,255,255,0.22)" />
-      </g>
-      <g className="login-shape login-shape-5">
-        <rect x="580" y="680" width="72" height="72" rx="14" {...shape} />
-      </g>
-    </svg>
-  );
-}
-
-function RightPanelShapes() {
-  const shape = outlineShape("rgba(139, 92, 246, 0.12)");
-
-  return (
-    <svg
-      className="pointer-events-none absolute inset-0 size-full"
-      viewBox="0 0 800 900"
-      preserveAspectRatio="xMidYMid slice"
-      aria-hidden
-    >
-      <g className="login-shape login-shape-6">
-        <circle cx="720" cy="120" r="100" {...shape} />
-      </g>
-      <g className="login-shape login-shape-7">
-        <rect x="40" y="640" width="120" height="120" rx="24" {...shape} />
-      </g>
-      <g className="login-shape login-shape-8">
-        <circle cx="650" cy="780" r="40" {...shape} stroke="rgba(139, 92, 246, 0.08)" />
-      </g>
-    </svg>
-  );
-}
 
 const FEATURES = [
   {
@@ -106,7 +46,7 @@ const FEATURES = [
 ] as const;
 
 export const Route = createFileRoute("/login")({
-  head: () => ({ meta: [{ title: "Ingresar — Super Admin Cerebiia" }] }),
+  head: () => ({ meta: [{ title: `Ingresar — Super Admin ${APP_NAME}` }] }),
   component: LoginPage,
 });
 
@@ -179,87 +119,71 @@ function LoginPage() {
   }
 
   return (
-    <div className="login-page min-h-screen grid lg:grid-cols-2 font-sans">
-      {/* Panel izquierdo — gradiente violeta + features (estructura AuthBrandPanel) */}
-      <div
-        className="login-left-panel auth-brand-scroll relative hidden h-[100dvh] max-h-[100dvh] shrink-0 flex-col overflow-x-hidden overflow-y-auto overscroll-y-contain lg:flex text-white"
-        style={{ background: LOGIN_LEFT_GRADIENT }}
-      >
-        <LeftPanelShapes />
+    <div className="login-page grid min-h-screen font-sans lg:h-[100dvh] lg:grid-cols-2 lg:overflow-hidden">
+      {/* Panel izquierdo — marca ZÜPA. Alto exacto de la ventana, nunca hace scroll:
+          en ventanas bajas se esconden primero las funciones y luego la descripción. */}
+      <div className="login-left-panel relative hidden h-[100dvh] flex-col overflow-hidden bg-brand-navy text-white lg:flex">
+        <div className="relative z-10 flex h-full min-h-0 flex-col px-10 py-[clamp(1.5rem,5vh,3rem)] xl:px-14">
+          <header className="flex shrink-0 items-center gap-3 animate-fade-in">
+            <img src="/zupa-logo.png" alt={APP_NAME} className="-ml-4 h-[clamp(5rem,13vh,7.5rem)] w-auto" />
+            <span className="rounded-full bg-brand-lime/[0.12] px-2.5 py-1 text-xs font-semibold text-brand-lime">
+              Super admin
+            </span>
+          </header>
 
-        <div className="relative flex min-h-full flex-col">
-          <div className="relative z-10 flex min-h-[100dvh] flex-col px-10 py-10 xl:px-14 xl:py-12">
-            <header className="animate-fade-in shrink-0 space-y-5">
-              <div className="group flex cursor-default items-center gap-3">
-                <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-white/20 backdrop-blur-sm ring-1 ring-white/30">
-                  <span className="font-display text-lg font-bold">A</span>
-                </div>
-                <span className="font-display text-2xl font-bold tracking-tight">
-                  AdeCerebiia
-                </span>
+          <main className="flex min-h-0 flex-1 flex-col justify-center py-[clamp(1rem,4vh,2.5rem)]">
+            <div className="max-w-[34rem] space-y-[clamp(1.25rem,4vh,2.75rem)]">
+              <div className="space-y-4">
+                <h1 className="animate-stagger-up stagger-1 font-display text-[clamp(2.5rem,min(7.5vh,5vw),5.25rem)] font-extrabold leading-[1.02] tracking-[-0.04em]">
+                  Control total de la plataforma.
+                </h1>
+                <p className="auth-short-hide-desc animate-stagger-up stagger-2 max-w-[28rem] text-base leading-relaxed text-brand-lavender xl:text-lg">
+                  Gestiona empresas, valida solicitudes y supervisa operaciones de adelantos de nómina.
+                </p>
               </div>
-              <div className="group inline-flex items-center gap-2 rounded-full bg-white/15 px-4 py-1.5 text-xs font-medium backdrop-blur-sm ring-1 ring-white/20 xl:text-sm">
-                <Shield className="h-3.5 w-3.5 xl:h-4 xl:w-4" strokeWidth={2.35} />
-                Panel de Super Administración
-              </div>
-            </header>
 
-            <main className="shrink-0 grow py-10 xl:py-12">
-              <div className="max-w-[26rem] space-y-8 xl:max-w-md xl:space-y-10">
-                <div className="space-y-3">
-                  <h1 className="animate-stagger-up stagger-1 font-display font-bold leading-[1.2] tracking-tight text-[1.875rem] lg:text-[2rem] xl:text-[2.5rem] 2xl:text-[3rem]">
-                    Control total de la plataforma.
-                  </h1>
-                  <p className="animate-stagger-up stagger-2 max-w-prose text-base leading-relaxed text-white/80 xl:text-lg">
-                    Gestiona empresas, valida solicitudes y supervisa operaciones de adelantos de nómina.
-                  </p>
-                </div>
+              <ul className="auth-short-hide-list space-y-4">
+                {FEATURES.map(({ icon: Icon, title, description }, i) => (
+                  <li
+                    key={title}
+                    className={`animate-stagger-up stagger-${i + 3} flex items-start gap-4`}
+                  >
+                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white/[0.08] text-brand-lime">
+                      <Icon className="h-5 w-5" strokeWidth={2} />
+                    </div>
+                    <div>
+                      <p className="font-display text-base font-semibold text-white">{title}</p>
+                      <p className="text-sm text-brand-lavender">{description}</p>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </main>
 
-                <ul className="space-y-3">
-                  {FEATURES.map(({ icon: Icon, title, description }, i) => (
-                    <li
-                      key={title}
-                      className={`highlight-item animate-stagger-up stagger-${i + 3} flex items-start gap-4`}
-                    >
-                      <div className="highlight-icon flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white/15 ring-1 ring-white/20">
-                        <Icon className="h-5 w-5 text-white" strokeWidth={2} />
-                      </div>
-                      <div>
-                        <p className="font-display font-semibold text-base text-white">{title}</p>
-                        <p className="text-sm text-white/75 xl:text-base">{description}</p>
-                      </div>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            </main>
-
-            <footer className="mt-auto shrink-0 border-t border-white/10 pt-6">
-              <p className="text-center text-xs text-white/55 xl:text-sm">
-                © 2026 Cerebiia · Todos los derechos reservados
-              </p>
-            </footer>
-          </div>
+          <footer className="shrink-0">
+            <p className="text-xs text-brand-lavender/70 xl:text-sm">
+              © {new Date().getFullYear()} {APP_NAME} · {COMPANY_NAME}
+            </p>
+          </footer>
         </div>
       </div>
 
       {/* Panel derecho — formulario */}
       <div
-        className="login-right-panel relative flex items-center justify-center px-4 py-6 sm:px-10 sm:py-10 overflow-hidden"
+        className="login-right-panel relative flex items-center justify-center overflow-y-auto px-4 py-6 sm:px-10 sm:py-10 lg:py-[clamp(1rem,4vh,2.5rem)]"
         style={{ backgroundColor: LOGIN_FORM_BG }}
       >
-        <RightPanelShapes />
-
         <div className="relative w-full max-w-[440px]">
           <div className="lg:hidden flex items-center gap-3 mb-8">
-            <div className="size-11 rounded-xl flex items-center justify-center p-2 bg-card border border-border shadow-sm overflow-hidden">
-              <img src="/favicon.png" alt="AdeCerebiia" className="size-full object-contain" />
+            <div className="size-11 rounded-xl flex items-center justify-center bg-brand-navy shadow-sm overflow-hidden">
+              <img src="/favicon.png" alt={APP_NAME} className="size-full object-contain" />
             </div>
-            <span className="login-brand-name font-display text-foreground">AdeCerebiia</span>
+            <span className="login-brand-name font-display text-foreground">{APP_NAME}</span>
           </div>
 
-          <div className="login-card rounded-xl bg-card p-8 sm:p-10 border border-violet-100">
-            <form onSubmit={onSubmit} className="space-y-6 text-left">
+          <div className="login-card rounded-2xl border border-border/70 bg-card p-7 sm:p-9 [@media(max-height:760px)]:p-6 [@media(max-height:760px)]:sm:p-7">
+            <form onSubmit={onSubmit} className="space-y-6 text-left [@media(max-height:760px)]:space-y-4">
               <div className="login-stagger-1">
                 <h2 className="login-card-title text-foreground">Bienvenido de nuevo</h2>
                 <p className="login-card-subtitle text-muted-foreground mt-2">
@@ -293,7 +217,7 @@ function LoginPage() {
                     </Label>
                     <button
                       type="button"
-                      className="login-link text-[#8B5CF6] hover:text-[#7C3AED] transition-colors"
+                      className="login-link text-primary hover:text-brand-indigo transition-colors"
                     >
                       ¿Olvidaste tu contraseña?
                     </button>
@@ -348,7 +272,7 @@ function LoginPage() {
                 </span>
               </button>
 
-              <div className="login-stagger-6 login-footer-note flex items-center justify-center gap-2 text-[#8B5CF6] pt-1">
+              <div className="login-stagger-6 login-footer-note flex items-center justify-center gap-2 text-primary pt-1">
                 <Shield className="size-4" strokeWidth={2} />
                 Acceso exclusivo para super administradores
               </div>
