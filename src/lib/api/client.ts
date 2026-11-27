@@ -123,3 +123,60 @@ function safeJsonParse(text: string): unknown {
     return text;
   }
 }
+
+export type ApiDownloadResult = {
+  blob: Blob;
+  filename: string | null;
+  headers: Headers;
+};
+
+function filenameFromDisposition(header: string | null): string | null {
+  if (!header) return null;
+  const match = header.match(/filename\*?=(?:UTF-8'')?"?([^";]+)"?/i);
+  return match?.[1] ? decodeURIComponent(match[1]) : null;
+}
+
+/** Igual que `apiRequest` pero para respuestas binarias (p. ej. Excel). */
+export async function apiDownload(
+  path: string,
+  options: ApiRequestOptions = {},
+  isRetry = false,
+): Promise<ApiDownloadResult> {
+  const { auth = false, headers: initHeaders, ...init } = options;
+  const headers = new Headers(initHeaders);
+  if (!headers.has("Content-Type") && init.body && !(init.body instanceof FormData)) {
+    headers.set("Content-Type", "application/json");
+  }
+  if (auth) {
+    const token = getAccessToken();
+    if (token) headers.set("Authorization", `Bearer ${token}`);
+  }
+
+  let response: Response;
+  try {
+    response = await fetch(`${API_BASE_URL}${path}`, { ...init, headers });
+  } catch {
+    throw new ApiError(0, "No se pudo conectar con el servidor.");
+  }
+
+  if (response.status === 401 && auth && !isRetry) {
+    const refreshed = await refreshAccessTokenOnce();
+    if (refreshed) return apiDownload(path, options, true);
+  }
+
+  if (!response.ok) {
+    const text = await response.text();
+    const body = text ? safeJsonParse(text) : null;
+    const message =
+      response.status === 429
+        ? buildTooManyRequestsMessage(response.headers.get("Retry-After"))
+        : parseApiErrorMessage(response.status, body);
+    throw new ApiError(response.status, message, body);
+  }
+
+  return {
+    blob: await response.blob(),
+    filename: filenameFromDisposition(response.headers.get("Content-Disposition")),
+    headers: response.headers,
+  };
+}

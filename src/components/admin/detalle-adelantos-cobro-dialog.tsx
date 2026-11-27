@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo } from "react";
+import { formatFechaSolicitud } from "@/lib/cuotas-adelanto";
 import {
   Dialog,
   DialogContent,
@@ -318,6 +319,7 @@ export function DetalleAdelantosCobroDialog({
                     <tr>
                       <th className="admin-table-th text-left font-medium">Empleado</th>
                       <th className="admin-table-th text-left font-medium">Documento</th>
+                      <th className="admin-table-th text-left font-medium">Fecha de solicitud</th>
                       <th className="admin-table-th text-center font-medium">Cuotas pagadas</th>
                       <th className="admin-table-th text-right font-medium">Monto total adelanto</th>
                       <th className="admin-table-th text-right font-medium">Descuento este mes</th>
@@ -328,7 +330,7 @@ export function DetalleAdelantosCobroDialog({
                   <tbody className="divide-y divide-border/60">
                     {detallesFiltrados.length === 0 ? (
                       <tr>
-                        <td colSpan={7} className="py-12 text-center text-muted-foreground text-xs">
+                        <td colSpan={8} className="py-12 text-center text-muted-foreground text-xs">
                           {data?.detalle?.length === 0
                             ? "No se registran cuotas pendientes ni adelantos activos para este periodo."
                             : `Sin resultados para "${busqueda}"`}
@@ -367,6 +369,9 @@ export function DetalleAdelantosCobroDialog({
                             </td>
                             <td className="tabular font-mono text-muted-foreground font-normal">
                               {d.numero_documento}
+                            </td>
+                            <td className="whitespace-nowrap text-xs text-muted-foreground tabular">
+                              {formatFechaSolicitud(d.fecha_solicitud)}
                             </td>
                             <td className="text-center">
                               {/* BARRA DE PROGRESO DE CUOTAS PAGADAS */}

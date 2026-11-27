@@ -297,13 +297,23 @@ export function formatPeriodoDescuento(periodo?: string): string {
   return periodoLabel(periodo);
 }
 
-export function formatFechaSolicitud(iso: string): string {
-  const d = new Date(iso);
-  return d.toLocaleDateString("es-CO", {
-    day: "2-digit",
-    month: "short",
-    year: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-  });
+const FECHA_HORA_SOLICITUD = new Intl.DateTimeFormat("es-CO", {
+  day: "2-digit",
+  month: "short",
+  year: "numeric",
+  hour: "numeric",
+  minute: "2-digit",
+  hour12: true,
+  timeZone: "America/Bogota",
+});
+
+/**
+ * Fecha y hora de creación de una solicitud, siempre en hora de Colombia
+ * (p. ej. "27 nov 2026, 2:57 p. m."). Úsala en tablas, detalles y exportes.
+ */
+export function formatFechaSolicitud(iso: string | Date | null | undefined): string {
+  if (!iso) return "—";
+  const d = iso instanceof Date ? iso : new Date(iso);
+  if (Number.isNaN(d.getTime())) return "—";
+  return FECHA_HORA_SOLICITUD.format(d);
 }

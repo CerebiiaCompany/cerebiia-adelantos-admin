@@ -17,6 +17,7 @@ import { AdminTopbar } from "@/components/admin/admin-topbar";
 import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
 import { readSidebarOpenPreference, writeSidebarOpenPreference } from "@/lib/sidebar-preference";
 import {
+  Banknote,
   Building2,
   ClipboardList,
   History,
@@ -37,6 +38,7 @@ const nav: AdminNavItem[] = [
   { to: "/admin/empresas", label: "Empresas", icon: Building2 },
   { to: "/admin/usuarios", label: "Usuarios", icon: Users },
   { to: "/admin/adelantos", label: "Adelantos", icon: Wallet },
+  { to: "/admin/pagos", label: "Dispersión de pagos", icon: Banknote },
   { to: "/admin/control-pagos", label: "Control de pagos", icon: Landmark },
   { to: "/admin/auditorias", label: "Auditorías", icon: ClipboardList },
   { to: "/admin/historial-adelantos", label: "Historial de adelantos", icon: History },

@@ -189,6 +189,8 @@ export interface ReferenciaNominaDetalleApi {
   nombre: string;
   apellido: string;
   solicitud_id: string;
+  /** Fecha y hora de creación de la solicitud (ISO). */
+  fecha_solicitud?: string | null;
   cuota_numero: number;
   total_cuotas: number;
   fecha_corte: string;
@@ -652,6 +654,12 @@ export interface LiberarCuotasPayload {
   numero_cuota?: number;
   nota?: string;
   referencia_pago?: string;
+  /** Fecha (YYYY-MM-DD) en que la empresa pagó a Cerebiia; por defecto hoy. */
+  fecha_pago?: string;
+  /** Monto consignado por la empresa; se concilia contra capital + comisión. */
+  monto_recibido: string;
+  /** Registrar aunque no cuadre (exige nota). */
+  aceptar_diferencia?: boolean;
 }
 
 export interface LiberarCuotasResponse {
@@ -661,4 +669,8 @@ export interface LiberarCuotasResponse {
   empleados_actualizados: number;
   monto_total_liberado: number | string;
   detalles?: LiberarCuotasDetalleItem[];
+  monto_esperado?: string;
+  monto_recibido?: string | null;
+  cuotas_fuera_de_cuenta?: number;
+  cuotas_sin_confirmar_banco?: number;
 }

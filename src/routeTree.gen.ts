@@ -20,6 +20,7 @@ import { Route as AdminControlPagosRouteImport } from './routes/admin.control-pa
 import { Route as AdminEmpresasRouteImport } from './routes/admin.empresas'
 import { Route as AdminHistorialAdelantosRouteImport } from './routes/admin.historial-adelantos'
 import { Route as AdminLogrosRouteImport } from './routes/admin.logros'
+import { Route as AdminPagosRouteImport } from './routes/admin.pagos'
 import { Route as AdminUsuariosRouteImport } from './routes/admin.usuarios'
 
 const IndexRoute = IndexRouteImport.update({
@@ -77,6 +78,11 @@ const AdminLogrosRoute = AdminLogrosRouteImport.update({
   path: '/logros',
   getParentRoute: () => AdminRoute,
 } as any)
+const AdminPagosRoute = AdminPagosRouteImport.update({
+  id: '/pagos',
+  path: '/pagos',
+  getParentRoute: () => AdminRoute,
+} as any)
 const AdminUsuariosRoute = AdminUsuariosRouteImport.update({
   id: '/usuarios',
   path: '/usuarios',
@@ -94,6 +100,7 @@ export interface FileRoutesByFullPath {
   '/admin/empresas': typeof AdminEmpresasRoute
   '/admin/historial-adelantos': typeof AdminHistorialAdelantosRoute
   '/admin/logros': typeof AdminLogrosRoute
+  '/admin/pagos': typeof AdminPagosRoute
   '/admin/usuarios': typeof AdminUsuariosRoute
   '/admin/': typeof AdminIndexRoute
 }
@@ -107,6 +114,7 @@ export interface FileRoutesByTo {
   '/admin/empresas': typeof AdminEmpresasRoute
   '/admin/historial-adelantos': typeof AdminHistorialAdelantosRoute
   '/admin/logros': typeof AdminLogrosRoute
+  '/admin/pagos': typeof AdminPagosRoute
   '/admin/usuarios': typeof AdminUsuariosRoute
   '/admin': typeof AdminIndexRoute
 }
@@ -122,6 +130,7 @@ export interface FileRoutesById {
   '/admin/empresas': typeof AdminEmpresasRoute
   '/admin/historial-adelantos': typeof AdminHistorialAdelantosRoute
   '/admin/logros': typeof AdminLogrosRoute
+  '/admin/pagos': typeof AdminPagosRoute
   '/admin/usuarios': typeof AdminUsuariosRoute
   '/admin/': typeof AdminIndexRoute
 }
@@ -138,6 +147,7 @@ export interface FileRouteTypes {
     | '/admin/empresas'
     | '/admin/historial-adelantos'
     | '/admin/logros'
+    | '/admin/pagos'
     | '/admin/usuarios'
     | '/admin/'
   fileRoutesByTo: FileRoutesByTo
@@ -151,6 +161,7 @@ export interface FileRouteTypes {
     | '/admin/empresas'
     | '/admin/historial-adelantos'
     | '/admin/logros'
+    | '/admin/pagos'
     | '/admin/usuarios'
     | '/admin'
   id:
@@ -165,6 +176,7 @@ export interface FileRouteTypes {
     | '/admin/empresas'
     | '/admin/historial-adelantos'
     | '/admin/logros'
+    | '/admin/pagos'
     | '/admin/usuarios'
     | '/admin/'
   fileRoutesById: FileRoutesById
@@ -254,6 +266,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminLogrosRouteImport
       parentRoute: typeof AdminRoute
     }
+    '/admin/pagos': {
+      id: '/admin/pagos'
+      path: '/pagos'
+      fullPath: '/admin/pagos'
+      preLoaderRoute: typeof AdminPagosRouteImport
+      parentRoute: typeof AdminRoute
+    }
     '/admin/usuarios': {
       id: '/admin/usuarios'
       path: '/usuarios'
@@ -272,6 +291,7 @@ interface AdminRouteChildren {
   AdminEmpresasRoute: typeof AdminEmpresasRoute
   AdminHistorialAdelantosRoute: typeof AdminHistorialAdelantosRoute
   AdminLogrosRoute: typeof AdminLogrosRoute
+  AdminPagosRoute: typeof AdminPagosRoute
   AdminUsuariosRoute: typeof AdminUsuariosRoute
   AdminIndexRoute: typeof AdminIndexRoute
 }
@@ -284,6 +304,7 @@ const AdminRouteChildren: AdminRouteChildren = {
   AdminEmpresasRoute: AdminEmpresasRoute,
   AdminHistorialAdelantosRoute: AdminHistorialAdelantosRoute,
   AdminLogrosRoute: AdminLogrosRoute,
+  AdminPagosRoute: AdminPagosRoute,
   AdminUsuariosRoute: AdminUsuariosRoute,
   AdminIndexRoute: AdminIndexRoute,
 }

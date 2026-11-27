@@ -1,4 +1,5 @@
 import XLSX from "xlsx-js-style";
+import { formatFechaSolicitud } from "@/lib/cuotas-adelanto";
 import type { DesgloseAdelanto } from "@/lib/adelanto-calculo";
 import { esPagoACuotas, modoPagoLabel } from "@/lib/adelanto-calculo";
 import { estadoLabel, type Adelanto, type Empresa } from "@/lib/admin-store";
@@ -53,12 +54,7 @@ function cell(value: string | number, style: XLSX.CellObject["s"] = {}): XLSX.Ce
   };
 }
 
-function formatFecha(iso: string): string {
-  return new Date(iso).toLocaleString("es-CO", {
-    dateStyle: "short",
-    timeStyle: "short",
-  });
-}
+const formatFecha = formatFechaSolicitud;
 
 function filenameStamp(): string {
   const now = new Date();
