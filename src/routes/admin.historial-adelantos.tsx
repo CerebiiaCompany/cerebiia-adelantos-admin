@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { formatFechaSolicitud } from "@/lib/cuotas-adelanto";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { formatCOP, estadoLabel, type EstadoAdelanto } from "@/lib/admin-store";
 import { ESTADO_BADGE_CLASSES, cuotaCountBadgeClass } from "@/lib/adelanto-estado";
@@ -386,7 +387,7 @@ function HistorialAdelantosPage() {
               <tr>
                 <th className="admin-table-th text-left">Empleado</th>
                 <th className="admin-table-th text-left hidden md:table-cell">Empresa</th>
-                <th className="admin-table-th text-left hidden lg:table-cell">Fecha</th>
+                <th className="admin-table-th text-left hidden lg:table-cell">Fecha de solicitud</th>
                 <th className="admin-table-th text-right">Monto</th>
                 <th className="admin-table-th text-right">Neto</th>
                 <th className="admin-table-th text-center">Cuotas</th>
@@ -423,9 +424,7 @@ function HistorialRow({ row }: { row: SolicitudHistorialAdminItem }) {
       </td>
       <td className="hidden md:table-cell text-muted-foreground">{row.empresa_nombre}</td>
       <td className="hidden lg:table-cell text-muted-foreground tabular">
-        {row.created_at
-          ? new Date(row.created_at).toLocaleDateString("es-CO")
-          : "—"}
+        {formatFechaSolicitud(row.created_at)}
       </td>
       <td className="text-right admin-table-cell-money tabular">
         {formatCOP(Number(row.monto) || 0)}

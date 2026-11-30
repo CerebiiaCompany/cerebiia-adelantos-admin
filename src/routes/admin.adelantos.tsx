@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { formatFechaSolicitud } from "@/lib/cuotas-adelanto";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useAdmin, formatCOP, estadoLabel, type Adelanto, type EstadoAdelanto } from "@/lib/admin-store";
 import { ESTADO_BADGE_CLASSES, cuotaCountBadgeClass } from "@/lib/adelanto-estado";
@@ -16,6 +17,12 @@ import {
   syncSubirComprobante,
 } from "@/lib/adelantos-api-sync";
 import { getSolicitudAdmin } from "@/lib/api/adelantos";
+import {
+  confirmarPagos,
+  descargarCopiaLote,
+  exportarDispersion,
+  getColaDispersion,
+} from "@/lib/api/dispersion";
 import { ApiError } from "@/lib/api/errors";
 import { isBackendUuid } from "@/lib/api/is-api-id";
 import type { ListSolicitudesAdminParams } from "@/lib/api/types";
@@ -28,7 +35,10 @@ import { AnimatedNumber } from "@/components/admin/animated-number";
 import { useModuleAnimationKey } from "@/hooks/use-module-animation-key";
 import { SolicitudDetalleDrawer } from "@/components/admin/solicitud-detalle-drawer";
 import { ComprobanteDialog } from "@/components/admin/comprobante-dialog";
+import { PagoRebotadoDialog } from "@/components/admin/pago-rebotado-dialog";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
+import { toast } from "sonner";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import {
@@ -69,6 +79,10 @@ import {
   X,
   CircleCheck,
   Loader2,
+  FileSpreadsheet,
+  BadgeCheck,
+  Ban,
+  Undo2,
 } from "lucide-react";
 
 export const Route = createFileRoute("/admin/adelantos")({
@@ -306,6 +320,96 @@ function AdelantosPage() {
     }
   };
 
+  // ── Dispersión masiva: selección → Excel al banco → marcar pagadas ──
+  const [selPendientes, setSelPendientes] = useState<Set<string>>(() => new Set());
+  const [selAprobadas, setSelAprobadas] = useState<Set<string>>(() => new Set());
+  const [bulkLoading, setBulkLoading] = useState<null | "seleccion" | "exportar" | "pagar">(null);
+  const [confirmBulk, setConfirmBulk] = useState<null | "exportar" | "pagar">(null);
+  /** Último lote exportado: permite marcarlo como pagado con un clic. */
+  /** Pago rebotado por el banco: abre el buscador (opcionalmente desde una fila). */
+  const [rebote, setRebote] = useState<{ documento?: string; solicitudId?: string } | null>(
+    null,
+  );
+  const [ultimoLote, setUltimoLote] = useState<{ ids: string[]; monto: number } | null>(null);
+
+  const toggleIn = (setter: typeof setSelPendientes, id: string) =>
+    setter((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+
+  /** Trae del servidor TODAS las solicitudes del grupo (no solo la página visible). */
+  const seleccionarTodasDelServidor = async (grupo: "por_pagar" | "enviadas") => {
+    setBulkLoading("seleccion");
+    try {
+      const cola = await getColaDispersion({
+        grupo,
+        empresa_id: empresaId === "all" ? undefined : empresaId,
+      });
+      const ids = new Set(cola.results.map((f) => f.solicitud_id));
+      if (grupo === "por_pagar") setSelPendientes(ids);
+      else setSelAprobadas(ids);
+      toast.success(`${ids.size} solicitudes seleccionadas.`);
+      if (cola.truncado) {
+        toast.warning("Hay más solicitudes de las que se pueden procesar en un solo lote.");
+      }
+    } catch (err) {
+      toast.error(err instanceof ApiError ? err.message : "No se pudo cargar la selección.");
+    } finally {
+      setBulkLoading(null);
+    }
+  };
+
+  const ejecutarExportar = async () => {
+    const ids = [...selPendientes];
+    if (!ids.length) return;
+    setBulkLoading("exportar");
+    try {
+      const monto = adelantos
+        .filter((a) => selPendientes.has(a.id))
+        .reduce((s, a) => s + (Number(a.montoNeto ?? a.monto) || 0), 0);
+      const filename = await exportarDispersion(ids);
+      setUltimoLote({ ids, monto });
+      setSelPendientes(new Set());
+      toast.success(`Excel generado: ${filename}`, {
+        description: `${ids.length} solicitudes quedaron aprobadas y enviadas a pago.`,
+      });
+      await reload();
+    } catch (err) {
+      toast.error(err instanceof ApiError ? err.message : "No se pudo generar el Excel.");
+    } finally {
+      setBulkLoading(null);
+      setConfirmBulk(null);
+    }
+  };
+
+  const idsParaPagar = () => (selAprobadas.size ? [...selAprobadas] : (ultimoLote?.ids ?? []));
+
+  const ejecutarPagar = async () => {
+    const ids = idsParaPagar();
+    if (!ids.length) return;
+    setBulkLoading("pagar");
+    try {
+      const res = await confirmarPagos(ids);
+      toast.success(
+        `${res.pagadas.length} adelantos marcados como pagados (${formatCOP(Number(res.monto_total))}).`,
+      );
+      if (res.omitidas.length) {
+        toast.warning(`${res.omitidas.length} no se marcaron porque ya no estaban aprobadas.`);
+      }
+      setSelAprobadas(new Set());
+      setUltimoLote(null);
+      await reload();
+    } catch (err) {
+      toast.error(err instanceof ApiError ? err.message : "No se pudieron marcar como pagados.");
+    } finally {
+      setBulkLoading(null);
+      setConfirmBulk(null);
+    }
+  };
+
   const pendientesSolicitados = useMemo(
     () =>
       adelantos
@@ -334,6 +438,17 @@ function AdelantosPage() {
         eyebrow="Operaciones"
         title="Adelantos"
         subtitle="Consulta y gestiona las solicitudes de adelanto realizadas por los empleados."
+        aside={
+          <Button
+            type="button"
+            variant="outline"
+            className="gap-1.5 border-destructive/40 text-destructive hover:bg-destructive/5 hover:text-destructive"
+            onClick={() => setRebote({})}
+          >
+            <Undo2 className="size-4" />
+            Reportar pago rebotado
+          </Button>
+        }
       />
 
       {apiError && (
@@ -409,6 +524,56 @@ function AdelantosPage() {
         />
       </div>
 
+      {ultimoLote && (
+        <div className="flex flex-col gap-3 rounded-xl border border-success/30 bg-success/[0.06] px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+          <div className="min-w-0">
+            <p className="text-sm font-semibold">
+              Lote exportado: {ultimoLote.ids.length} solicitudes · {formatCOP(ultimoLote.monto)}
+            </p>
+            <p className="text-xs text-muted-foreground">
+              Cuando el banco confirme la transferencia, márcalas como pagadas. Si alguna rebota,
+              repórtala en Dispersión de pagos → Pagos fallidos.
+            </p>
+          </div>
+          <div className="flex shrink-0 gap-2">
+            <Button type="button" variant="ghost" size="sm" onClick={() => setUltimoLote(null)}>
+              Ocultar
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              title="Si la descarga falló. Es una copia marcada: no la envíes dos veces al banco."
+              onClick={() =>
+                void descargarCopiaLote(ultimoLote.ids)
+                  .then((f) => toast.success(`Copia descargada: ${f}`))
+                  .catch((err) =>
+                    toast.error(
+                      err instanceof ApiError ? err.message : "No se pudo descargar la copia.",
+                    ),
+                  )
+              }
+            >
+              <FileSpreadsheet className="size-4" />
+              Descargar copia
+            </Button>
+            <Button
+              type="button"
+              size="sm"
+              className="gap-1.5"
+              disabled={bulkLoading !== null}
+              onClick={() => {
+                setSelAprobadas(new Set());
+                setConfirmBulk("pagar");
+              }}
+            >
+              <BadgeCheck className="size-4" />
+              Marcar las {ultimoLote.ids.length} como pagadas
+            </Button>
+          </div>
+        </div>
+      )}
+
       {pendientesSolicitados.length > 0 && (
         <div className="admin-panel-card-flush border border-info/25">
           <div className="admin-card-toolbar bg-info/[0.06]">
@@ -430,14 +595,72 @@ function AdelantosPage() {
               en cola
             </span>
           </div>
+          <div className="flex flex-wrap items-center gap-2 border-b border-border px-4 py-2.5">
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              disabled={bulkLoading !== null}
+              onClick={() => void seleccionarTodasDelServidor("por_pagar")}
+            >
+              {bulkLoading === "seleccion" ? <Loader2 className="size-4 animate-spin" /> : null}
+              Seleccionar todas las pendientes
+            </Button>
+            {selPendientes.size > 0 && (
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                onClick={() => setSelPendientes(new Set())}
+              >
+                Limpiar selección
+              </Button>
+            )}
+            <span className="text-sm text-muted-foreground">
+              {selPendientes.size} seleccionada{selPendientes.size === 1 ? "" : "s"}
+            </span>
+            <Button
+              type="button"
+              size="sm"
+              className="ml-auto gap-1.5"
+              disabled={selPendientes.size === 0 || bulkLoading !== null}
+              onClick={() => setConfirmBulk("exportar")}
+            >
+              {bulkLoading === "exportar" ? (
+                <Loader2 className="size-4 animate-spin" />
+              ) : (
+                <FileSpreadsheet className="size-4" />
+              )}
+              Aprobar y exportar Excel ({selPendientes.size})
+            </Button>
+          </div>
           <div className="admin-table-scroll">
             <table className="admin-table">
               <thead className="admin-table-head">
                 <tr>
+                  <th className="admin-table-th w-10 text-center">
+                    <Checkbox
+                      aria-label="Seleccionar las pendientes visibles"
+                      checked={
+                        pendientesSolicitados.length > 0 &&
+                        pendientesSolicitados.every((a) => selPendientes.has(a.id))
+                      }
+                      onCheckedChange={(v) =>
+                        setSelPendientes((prev) => {
+                          const next = new Set(prev);
+                          for (const a of pendientesSolicitados) {
+                            if (v) next.add(a.id);
+                            else next.delete(a.id);
+                          }
+                          return next;
+                        })
+                      }
+                    />
+                  </th>
                   <th className="admin-table-th text-center w-12">#</th>
                   <th className="admin-table-th text-left">Empleado</th>
                   <th className="admin-table-th text-left hidden md:table-cell">Empresa</th>
-                  <th className="admin-table-th text-left">Fecha</th>
+                  <th className="admin-table-th text-left">Fecha de solicitud</th>
                   <th className="admin-table-th text-right">Monto solicitado</th>
                   <th className="admin-table-th text-right">Monto a transferir</th>
                   <th className="admin-table-th text-center">Cuotas</th>
@@ -459,6 +682,10 @@ function AdelantosPage() {
                       queueIndex={index + 1}
                       showQueue
                       showFecha
+                      selection={{
+                        checked: selPendientes.has(a.id),
+                        onToggle: () => toggleIn(setSelPendientes, a.id),
+                      }}
                       desglose={calcular(a.monto, a.numeroCuotas, a.montoNeto, a.tarifaTotal)}
                       onViewDetalle={() => setDetalleId(a.id)}
                       onEstadoChange={(v) => requestEstadoChange(a, v)}
@@ -502,13 +729,73 @@ function AdelantosPage() {
           </div>
           <span className="text-sm text-muted-foreground">{filtered.length} registros</span>
         </div>
+        <div className="flex flex-wrap items-center gap-2 border-b border-border px-4 py-2.5">
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            disabled={bulkLoading !== null}
+            onClick={() => void seleccionarTodasDelServidor("enviadas")}
+          >
+            Seleccionar todas las aprobadas
+          </Button>
+          {selAprobadas.size > 0 && (
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              onClick={() => setSelAprobadas(new Set())}
+            >
+              Limpiar selección
+            </Button>
+          )}
+          <span className="text-sm text-muted-foreground">
+            {selAprobadas.size} seleccionada{selAprobadas.size === 1 ? "" : "s"}
+          </span>
+          <Button
+            type="button"
+            size="sm"
+            className="ml-auto gap-1.5"
+            disabled={selAprobadas.size === 0 || bulkLoading !== null}
+            onClick={() => setConfirmBulk("pagar")}
+          >
+            {bulkLoading === "pagar" ? (
+              <Loader2 className="size-4 animate-spin" />
+            ) : (
+              <BadgeCheck className="size-4" />
+            )}
+            Marcar como pagadas ({selAprobadas.size})
+          </Button>
+        </div>
         <div className="admin-table-scroll">
           <table className="admin-table">
             <thead className="admin-table-head">
               <tr>
+                <th className="admin-table-th w-10 text-center">
+                  <Checkbox
+                    aria-label="Seleccionar las aprobadas visibles"
+                    checked={
+                      filtered.some((a) => a.estado === "aprobado") &&
+                      filtered
+                        .filter((a) => a.estado === "aprobado")
+                        .every((a) => selAprobadas.has(a.id))
+                    }
+                    onCheckedChange={(v) =>
+                      setSelAprobadas((prev) => {
+                        const next = new Set(prev);
+                        for (const a of filtered) {
+                          if (a.estado !== "aprobado") continue;
+                          if (v) next.add(a.id);
+                          else next.delete(a.id);
+                        }
+                        return next;
+                      })
+                    }
+                  />
+                </th>
                 <th className="admin-table-th text-left">Empleado</th>
                 <th className="admin-table-th text-left hidden md:table-cell">Empresa</th>
-                <th className="admin-table-th text-left hidden lg:table-cell">Fecha</th>
+                <th className="admin-table-th text-left hidden lg:table-cell">Fecha de solicitud</th>
                 <th className="admin-table-th text-right">Monto solicitado</th>
                 <th className="admin-table-th text-right">Monto a transferir</th>
                 <th className="admin-table-th text-center">Cuotas</th>
@@ -529,6 +816,11 @@ function AdelantosPage() {
                     empresaNombre={empresaNombre}
                     desglose={calcular(a.monto, a.numeroCuotas, a.montoNeto, a.tarifaTotal)}
                     allowedEstados={["aprobado", "rechazado"]}
+                    selection={{
+                      checked: selAprobadas.has(a.id),
+                      disabled: a.estado !== "aprobado",
+                      onToggle: () => toggleIn(setSelAprobadas, a.id),
+                    }}
                     onEstadoChange={(v) => requestEstadoChange(a, v)}
                     onView={a.estado === "aprobado" ? () => setViewing(a) : undefined}
                     onPay={a.estado === "aprobado" ? () => setPaying(a) : undefined}
@@ -537,12 +829,17 @@ function AdelantosPage() {
                     onViewComprobante={
                       a.estado === "pagado" ? () => setViewingComprobante(a) : undefined
                     }
+                    onReportarRebote={
+                      a.estado === "pagado" || a.estado === "aprobado"
+                        ? () => setRebote({ documento: a.empleadoCedula, solicitudId: a.id })
+                        : undefined
+                    }
                   />
                 );
               })}
               {filtered.length === 0 && (
                 <tr>
-                  <td colSpan={10} className="admin-table-empty">
+                  <td colSpan={11} className="admin-table-empty">
                     {hasActiveFilters
                       ? "No hay solicitudes que coincidan con los filtros seleccionados."
                       : adelantos.length > 0
@@ -578,6 +875,51 @@ function AdelantosPage() {
           </Button>
         </div>
       </div>
+
+      <AlertDialog
+        open={confirmBulk !== null}
+        onOpenChange={(open) => {
+          if (!open && bulkLoading === null) setConfirmBulk(null);
+        }}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>
+              {confirmBulk === "exportar"
+                ? `¿Aprobar y exportar ${selPendientes.size} solicitudes?`
+                : `¿Marcar ${idsParaPagar().length} adelantos como pagados?`}
+            </AlertDialogTitle>
+            <AlertDialogDescription>
+              {confirmBulk === "exportar"
+                ? "Se descargará el Excel con nombre, documento, banco, tipo y número de cuenta para hacer las transferencias. Las solicitudes quedarán aprobadas y listas para marcarse como pagadas."
+                : "Confirma solo cuando el banco haya hecho las transferencias. A cada empleado le llegará la notificación de pago."}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={bulkLoading !== null}>Cancelar</AlertDialogCancel>
+            <AlertDialogAction
+              disabled={bulkLoading !== null}
+              onClick={(e) => {
+                e.preventDefault();
+                void (confirmBulk === "exportar" ? ejecutarExportar() : ejecutarPagar());
+              }}
+            >
+              {bulkLoading !== null && <Loader2 className="size-4 animate-spin" />}
+              {confirmBulk === "exportar" ? "Aprobar y exportar" : "Marcar como pagadas"}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
+      <PagoRebotadoDialog
+        open={rebote !== null}
+        onOpenChange={(open) => {
+          if (!open) setRebote(null);
+        }}
+        documentoInicial={rebote?.documento}
+        solicitudIdInicial={rebote?.solicitudId}
+        onDone={() => void reload()}
+      />
 
       <SolicitudDetalleDrawer solicitudId={detalleId} onClose={() => setDetalleId(null)} />
       <ConfirmEstadoDialog
@@ -640,6 +982,8 @@ type AdelantoRowProps = {
   onViewDetalle?: () => void;
   onViewMotivo?: () => void;
   onViewComprobante?: () => void;
+  selection?: { checked: boolean; disabled?: boolean; onToggle: () => void };
+  onReportarRebote?: () => void;
 };
 
 function AdelantoCuotasCells({ desglose }: { desglose: DesgloseAdelanto }) {
@@ -712,9 +1056,21 @@ function AdelantoRow({
   onViewDetalle,
   onViewMotivo,
   onViewComprobante,
+  selection,
+  onReportarRebote,
 }: AdelantoRowProps) {
   return (
-    <tr className="hover:bg-muted/30">
+    <tr className={cn("hover:bg-muted/30", selection?.checked && "bg-primary/[0.04]")}>
+      {selection && (
+        <td className="text-center">
+          <Checkbox
+            aria-label={`Seleccionar a ${a.empleadoNombre}`}
+            checked={selection.checked}
+            disabled={selection.disabled}
+            onCheckedChange={selection.onToggle}
+          />
+        </td>
+      )}
       {showQueue && (
         <td className="text-center">
           <span className="inline-flex size-8 items-center justify-center rounded-lg bg-info/10 text-sm font-semibold text-info tabular">
@@ -740,7 +1096,7 @@ function AdelantoRow({
             : "hidden lg:table-cell text-muted-foreground tabular"
         }
       >
-        {new Date(a.fechaSolicitud).toLocaleDateString("es-CO")}
+        {formatFechaSolicitud(a.fechaSolicitud)}
       </td>
       <td className="text-right">
         <div className="admin-table-cell-money tabular">{formatCOP(desglose.montoSolicitado)}</div>
@@ -759,12 +1115,13 @@ function AdelantoRow({
             <Button
               type="button"
               size="sm"
-              className="h-9 gap-1.5 whitespace-nowrap"
-              onClick={() => onEstadoChange("en_revision")}
-              title="Mover la solicitud a revisión"
+              variant="outline"
+              className="h-9 gap-1.5 whitespace-nowrap text-destructive hover:text-destructive"
+              onClick={() => onEstadoChange("rechazado")}
+              title="Rechazar esta solicitud"
             >
-              <Eye className="size-4 shrink-0" />
-              Enviar a revisión
+              <Ban className="size-4 shrink-0" />
+              Rechazar
             </Button>
           ) : (
             <EstadoSelect
@@ -812,6 +1169,19 @@ function AdelantoRow({
             >
               <FileCheck2 className="size-4 sm:mr-1.5" />
               <span className="hidden sm:inline">Comprobante</span>
+            </Button>
+          )}
+          {!showQueue && onReportarRebote && (
+            <Button
+              type="button"
+              size="sm"
+              variant="ghost"
+              className="h-9 px-2 sm:px-3 text-destructive hover:text-destructive hover:bg-destructive/10"
+              onClick={onReportarRebote}
+              title="El banco devolvió la transferencia: rechazar y notificar al empleado"
+            >
+              <Undo2 className="size-4 sm:mr-1.5" />
+              <span className="hidden sm:inline">Rebotó</span>
             </Button>
           )}
           {!showQueue && a.estado === "rechazado" && onViewMotivo && (

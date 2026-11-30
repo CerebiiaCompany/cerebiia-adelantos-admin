@@ -11,12 +11,14 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import { Checkbox } from "@/components/ui/checkbox";
+import { ApiError } from "@/lib/api/errors";
 import { formatCOP } from "@/lib/admin-store";
 import { liberarCuotasEmpresa } from "@/lib/api/admin";
 import type { ControlPagoEmpresaApi, LiberarCuotasResponse } from "@/lib/api/types";
 import { toast } from "sonner";
 import {
+  AlertTriangle,
   Building2,
   Calendar,
   CheckCircle2,
@@ -24,9 +26,28 @@ import {
   Info,
   Loader2,
   ShieldCheck,
-  Sparkles,
   Wallet,
 } from "lucide-react";
+
+/** Respuesta 409 del backend cuando lo pagado no coincide con lo que se libera. */
+type PagoNoCuadra = { esperado: number; recibido: number };
+
+function leerPagoNoCuadra(err: unknown): PagoNoCuadra | null {
+  if (!(err instanceof ApiError) || err.status !== 409) return null;
+  const body = err.body as Record<string, unknown> | undefined;
+  if (!body || body.codigo !== "pago_no_cuadra") return null;
+  return { esperado: Number(body.monto_esperado), recibido: Number(body.monto_recibido) };
+}
+
+function soloDigitos(v: string): string {
+  return v.replace(/[^\d]/g, "");
+}
+
+function hoyLocal(): string {
+  const d = new Date();
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+}
 
 interface LiberarPagosDialogProps {
   open: boolean;
@@ -45,8 +66,11 @@ export function LiberarPagosDialog({
   periodoLabel,
   onSuccess,
 }: LiberarPagosDialogProps) {
-  const [tipoLiberacion, setTipoLiberacion] = useState<"periodo" | "todas">("periodo");
+  const [montoRecibido, setMontoRecibido] = useState("");
+  const [noCuadra, setNoCuadra] = useState<PagoNoCuadra | null>(null);
+  const [aceptarDiferencia, setAceptarDiferencia] = useState(false);
   const [referenciaPago, setReferenciaPago] = useState("");
+  const [fechaPago, setFechaPago] = useState(hoyLocal());
   const [nota, setNota] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -55,8 +79,28 @@ export function LiberarPagosDialog({
   const totalPagado = Number(empresa?.total_pagado) || 0;
   const solicitudesCount = empresa?.solicitudes_pagadas || 0;
 
+  // Al abrir para otra empresa/periodo, el monto arranca con lo que se le cobró.
+  React.useEffect(() => {
+    if (!open) return;
+    setMontoRecibido(totalCobrar > 0 ? String(Math.round(totalCobrar)) : "");
+    setNoCuadra(null);
+    setAceptarDiferencia(false);
+    setError(null);
+  }, [open, empresa?.empresa_id, periodo, totalCobrar]);
+
+  const montoNumero = Number(montoRecibido || 0);
+  const requiereNota = aceptarDiferencia && !nota.trim();
+
   const handleConfirm = async () => {
     if (!empresa) return;
+    if (!montoRecibido) {
+      setError("Escribe el monto que pagó la empresa.");
+      return;
+    }
+    if (requiereNota) {
+      setError("Para aceptar la diferencia escribe en las observaciones por qué.");
+      return;
+    }
     try {
       setSubmitting(true);
       setError(null);
@@ -73,6 +117,9 @@ export function LiberarPagosDialog({
         numero_cuota: undefined,
         referencia_pago: referenciaPago.trim() || undefined,
         nota: nota.trim() || undefined,
+        fecha_pago: fechaPago || undefined,
+        monto_recibido: montoNumero.toFixed(2),
+        aceptar_diferencia: aceptarDiferencia,
       });
 
       toast.success(
@@ -86,6 +133,12 @@ export function LiberarPagosDialog({
       onOpenChange(false);
       onSuccess?.(res);
     } catch (err: unknown) {
+      const diferencia = leerPagoNoCuadra(err);
+      if (diferencia) {
+        setNoCuadra(diferencia);
+        setError(null);
+        return;
+      }
       const msg =
         (err as { message?: string })?.message ||
         "No se pudo completar la liberación de cuotas. Intenta nuevamente.";
@@ -117,7 +170,8 @@ export function LiberarPagosDialog({
                 </span>
               </DialogTitle>
               <DialogDescription className="text-xs text-muted-foreground mt-1">
-                Registra el pago de cuotas por parte de la empresa y libera automáticamente el saldo disponible de cada empleado.
+                Registra el pago de cuotas por parte de la empresa y libera automáticamente el saldo
+                disponible de cada empleado.
               </DialogDescription>
             </div>
           </div>
@@ -132,7 +186,10 @@ export function LiberarPagosDialog({
                 ¿Cómo funciona la liberación de pagos?
               </p>
               <p className="mt-0.5 text-blue-800/90 dark:text-blue-300/90">
-                Cuando la empresa paga a Cerebiia los descuentos de nómina correspondientes a la <strong>Cuota 1</strong> (o cuota del mes), ese monto amortizado se reintegra de forma inmediata en el <strong>Saldo Disponible</strong> de cada empleado para que puedan solicitar nuevos adelantos.
+                Cuando la empresa paga a Cerebiia los descuentos de nómina correspondientes a la{" "}
+                <strong>Cuota 1</strong> (o cuota del mes), ese monto amortizado se reintegra de
+                forma inmediata en el <strong>Saldo Disponible</strong> de cada empleado para que
+                puedan solicitar nuevos adelantos.
               </p>
             </div>
           </div>
@@ -154,17 +211,13 @@ export function LiberarPagosDialog({
                 <p className="text-muted-foreground flex items-center gap-1">
                   <Calendar className="size-3" /> Periodo
                 </p>
-                <p className="font-semibold text-foreground mt-0.5">
-                  {periodoLabel || periodo}
-                </p>
+                <p className="font-semibold text-foreground mt-0.5">{periodoLabel || periodo}</p>
               </div>
               <div>
                 <p className="text-muted-foreground flex items-center gap-1">
                   <Wallet className="size-3" /> Total del periodo
                 </p>
-                <p className="font-semibold text-primary mt-0.5">
-                  {formatCOP(totalCobrar)}
-                </p>
+                <p className="font-semibold text-primary mt-0.5">{formatCOP(totalCobrar)}</p>
               </div>
               <div>
                 <p className="text-muted-foreground flex items-center gap-1">
@@ -177,59 +230,76 @@ export function LiberarPagosDialog({
             </div>
           </div>
 
-          {/* SELECCIÓN DEL TIPO DE LIBERACIÓN */}
-          <div className="space-y-2.5">
-            <Label className="text-xs font-semibold text-foreground">
-              Alcance de la liberación
+          {/* MONTO RECIBIDO: se concilia contra capital + comisión de las cuotas */}
+          <div className="space-y-1.5">
+            <Label htmlFor="monto-recibido" className="text-xs font-semibold text-foreground">
+              Monto que pagó la empresa
             </Label>
-            <RadioGroup
-              value={tipoLiberacion}
-              onValueChange={(v) => setTipoLiberacion(v as "periodo" | "todas")}
-              className="grid grid-cols-1 gap-2.5"
-            >
-              <label
-                htmlFor="r-periodo"
-                className={`flex items-start gap-3 p-3.5 rounded-xl border cursor-pointer transition-all ${
-                  tipoLiberacion === "periodo"
-                    ? "border-emerald-500/80 bg-emerald-50/40 dark:bg-emerald-950/20 shadow-sm"
-                    : "border-border/80 hover:bg-muted/40"
-                }`}
-              >
-                <RadioGroupItem value="periodo" id="r-periodo" className="mt-0.5" />
-                <div className="flex-1 text-xs">
-                  <div className="flex items-center gap-2">
-                    <span className="font-bold text-foreground">
-                      Liberar cuotas programadas de este periodo
-                    </span>
-                    <span className="text-[10px] uppercase tracking-wider px-2 py-0.5 rounded font-semibold bg-emerald-100 text-emerald-800 dark:bg-emerald-900/60 dark:text-emerald-200">
-                      Recomendado
-                    </span>
-                  </div>
-                  <p className="text-muted-foreground mt-1">
-                    Amortiza la cuota que vence en este periodo ({periodoLabel || periodo}) para cada empleado (sea Cuota 1, 2 o 3 de su adelanto) y reintegra inmediatamente el valor pagado a su saldo disponible.
-                  </p>
-                </div>
-              </label>
+            <Input
+              id="monto-recibido"
+              inputMode="numeric"
+              value={montoRecibido ? Number(montoRecibido).toLocaleString("es-CO") : ""}
+              onChange={(e) => {
+                setMontoRecibido(soloDigitos(e.target.value));
+                setNoCuadra(null);
+                setAceptarDiferencia(false);
+              }}
+              placeholder="Ej. 1.250.000"
+              className="h-9 text-sm rounded-xl w-full sm:w-56 tabular-nums"
+              disabled={submitting}
+            />
+            <p className="text-[11px] text-muted-foreground">
+              Se compara con lo que se libera (capital + comisión de las cuotas del periodo). Si no
+              coincide, el sistema te lo muestra antes de registrar nada.
+            </p>
+          </div>
 
-              <label
-                htmlFor="r-todas"
-                className={`flex items-start gap-3 p-3.5 rounded-xl border cursor-pointer transition-all ${
-                  tipoLiberacion === "todas"
-                    ? "border-emerald-500/80 bg-emerald-50/40 dark:bg-emerald-950/20 shadow-sm"
-                    : "border-border/80 hover:bg-muted/40"
-                }`}
-              >
-                <RadioGroupItem value="todas" id="r-todas" className="mt-0.5" />
-                <div className="flex-1 text-xs">
-                  <span className="font-bold text-foreground">
-                    Liberar todas las cuotas pendientes (Liquidación total)
-                  </span>
-                  <p className="text-muted-foreground mt-1">
-                    Marca como pagadas todas las cuotas restantes de los adelantos activos de la empresa, restaurando el 100% del saldo comprometido de los empleados.
+          {noCuadra && (
+            <div className="rounded-xl border border-amber-300/80 bg-amber-50/80 p-3.5 text-xs text-amber-950 dark:border-amber-500/30 dark:bg-amber-950/30 dark:text-amber-100 space-y-2.5">
+              <div className="flex items-start gap-2">
+                <AlertTriangle className="size-4 shrink-0 text-amber-600 mt-0.5" />
+                <div className="space-y-1">
+                  <p className="font-semibold">El pago no coincide con lo que se va a liberar</p>
+                  <p>
+                    Esperado <strong>{formatCOP(noCuadra.esperado)}</strong> · recibido{" "}
+                    <strong>{formatCOP(noCuadra.recibido)}</strong> · diferencia{" "}
+                    <strong>{formatCOP(noCuadra.recibido - noCuadra.esperado)}</strong>
+                  </p>
+                  <p>
+                    Revisa el monto. Si la diferencia es correcta (por ejemplo, la empresa pagará el
+                    saldo después), acéptala y explica el motivo en las observaciones: quedará
+                    registrada en la trazabilidad.
                   </p>
                 </div>
+              </div>
+              <label className="flex items-center gap-2 font-medium cursor-pointer">
+                <Checkbox
+                  checked={aceptarDiferencia}
+                  onCheckedChange={(v) => setAceptarDiferencia(v === true)}
+                  disabled={submitting}
+                />
+                Acepto la diferencia y la explico en las observaciones
               </label>
-            </RadioGroup>
+            </div>
+          )}
+
+          {/* FECHA REAL DEL PAGO (trazabilidad y cálculo de mora) */}
+          <div className="space-y-1.5">
+            <Label htmlFor="fecha-pago" className="text-xs font-semibold text-foreground">
+              Fecha en que la empresa pagó
+            </Label>
+            <Input
+              id="fecha-pago"
+              type="date"
+              value={fechaPago}
+              max={hoyLocal()}
+              onChange={(e) => setFechaPago(e.target.value)}
+              className="h-9 text-xs rounded-xl w-full sm:w-56"
+              disabled={submitting}
+            />
+            <p className="text-[11px] text-muted-foreground">
+              Queda registrada en la trazabilidad y se usa para calcular la mora de la empresa.
+            </p>
           </div>
 
           {/* CAMPOS OPCIONALES */}
@@ -248,8 +318,13 @@ export function LiberarPagosDialog({
               />
             </div>
             <div className="space-y-1.5">
-              <Label htmlFor="nota-liberacion" className="text-xs font-medium text-muted-foreground">
-                Observaciones internas (opcional)
+              <Label
+                htmlFor="nota-liberacion"
+                className="text-xs font-medium text-muted-foreground"
+              >
+                {aceptarDiferencia
+                  ? "Observaciones (obligatorio)"
+                  : "Observaciones internas (opcional)"}
               </Label>
               <Input
                 id="nota-liberacion"
@@ -283,7 +358,9 @@ export function LiberarPagosDialog({
           <Button
             type="button"
             onClick={handleConfirm}
-            disabled={submitting}
+            disabled={
+              submitting || !montoRecibido || (!!noCuadra && !aceptarDiferencia) || requiereNota
+            }
             className="rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white shadow-md shadow-emerald-600/20 font-semibold"
           >
             {submitting ? (

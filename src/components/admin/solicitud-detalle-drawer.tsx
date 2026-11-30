@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { formatFechaSolicitud } from "@/lib/cuotas-adelanto";
+import { MovimientosDinero } from "@/components/admin/movimientos-dinero";
 import { Cell, Label, Pie, PieChart } from "recharts";
 import { getSolicitudAdmin } from "@/lib/api/adelantos";
 import { ApiError } from "@/lib/api/errors";
@@ -186,8 +188,8 @@ export function SolicitudDetalleDrawer({ solicitudId, onClose }: Props) {
                     </div>
                     <div className="flex items-center gap-1.5">
                       <Calendar className="size-3.5" />
-                      <span className="font-mono text-[11px]">
-                        {new Date(detalle.created_at).toLocaleString("es-CO")}
+                      <span className="text-[11px]" title="Fecha de solicitud">
+                        Solicitado el {formatFechaSolicitud(detalle.created_at)}
                       </span>
                     </div>
                   </div>
@@ -428,6 +430,7 @@ export function SolicitudDetalleDrawer({ solicitudId, onClose }: Props) {
                   </div>
                 )}
               </div>
+              {solicitudId && <MovimientosDinero solicitudId={solicitudId} />}
             </div>
           )}
         </div>

@@ -61,9 +61,11 @@ import {
   SlidersHorizontal,
   ChevronDown,
   ChevronUp,
+  CalendarClock,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { LiberarPagosDialog } from "@/components/admin/liberar-pagos-dialog";
+import { LiberacionCupoDialog } from "@/components/admin/liberacion-cupo-dialog";
 import { InformeCuotasLiberadasDialog } from "@/components/admin/informe-cuotas-liberadas-dialog";
 import { DetalleAdelantosCobroDialog } from "@/components/admin/detalle-adelantos-cobro-dialog";
 import type { LiberarCuotasResponse } from "@/lib/api/types";
@@ -131,6 +133,7 @@ function ControlPagosPage() {
   const [mobileFiltrosOpen, setMobileFiltrosOpen] = useState(false);
   const [liberarModalEmpresa, setLiberarModalEmpresa] = useState<ControlPagoEmpresaApi | null>(null);
   const [liberarModalOpen, setLiberarModalOpen] = useState(false);
+  const [politicaEmpresa, setPoliticaEmpresa] = useState<ControlPagoEmpresaApi | null>(null);
   const [detalleModalEmpresa, setDetalleModalEmpresa] = useState<ControlPagoEmpresaApi | null>(null);
   const [detalleModalOpen, setDetalleModalOpen] = useState(false);
   const [informeModalOpen, setInformeModalOpen] = useState(false);
@@ -687,6 +690,22 @@ function ControlPagosPage() {
                             <Button
                               size="icon"
                               variant="outline"
+                              className="size-8 rounded-lg shadow-xs cursor-pointer"
+                              onClick={() => setPoliticaEmpresa(row)}
+                              aria-label="Liberación de cupo y días de gracia"
+                            >
+                              <CalendarClock className="size-4 text-primary" />
+                            </Button>
+                          </TooltipTrigger>
+                          <TooltipContent side="top" className="text-xs font-medium">
+                            Liberación automática de cupo, días de gracia y trazabilidad
+                          </TooltipContent>
+                        </Tooltip>
+                        <Tooltip>
+                          <TooltipTrigger asChild>
+                            <Button
+                              size="icon"
+                              variant="outline"
                               disabled={!!busy}
                               className="size-8 rounded-lg border-blue-200/80 bg-blue-50/60 text-blue-800 hover:bg-blue-100 hover:text-blue-900 dark:border-blue-900/60 dark:bg-blue-950/40 dark:text-blue-300 shadow-xs cursor-pointer"
                               onClick={() =>
@@ -948,6 +967,11 @@ function ControlPagosPage() {
         </div>
       )}
 
+      <LiberacionCupoDialog
+        empresa={politicaEmpresa}
+        onOpenChange={(open) => !open && setPoliticaEmpresa(null)}
+        onChanged={() => void load()}
+      />
       <LiberarPagosDialog
         open={liberarModalOpen}
         onOpenChange={setLiberarModalOpen}

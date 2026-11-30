@@ -15,11 +15,13 @@ import { Route as LoginRouteImport } from './routes/login'
 import { Route as AdminIndexRouteImport } from './routes/admin.index'
 import { Route as AdminAdelantosRouteImport } from './routes/admin.adelantos'
 import { Route as AdminAuditoriasRouteImport } from './routes/admin.auditorias'
+import { Route as AdminConciliacionRouteImport } from './routes/admin.conciliacion'
 import { Route as AdminConfiguracionRouteImport } from './routes/admin.configuracion'
 import { Route as AdminControlPagosRouteImport } from './routes/admin.control-pagos'
 import { Route as AdminEmpresasRouteImport } from './routes/admin.empresas'
 import { Route as AdminHistorialAdelantosRouteImport } from './routes/admin.historial-adelantos'
 import { Route as AdminLogrosRouteImport } from './routes/admin.logros'
+import { Route as AdminPagosRouteImport } from './routes/admin.pagos'
 import { Route as AdminUsuariosRouteImport } from './routes/admin.usuarios'
 
 const IndexRoute = IndexRouteImport.update({
@@ -52,6 +54,11 @@ const AdminAuditoriasRoute = AdminAuditoriasRouteImport.update({
   path: '/auditorias',
   getParentRoute: () => AdminRoute,
 } as any)
+const AdminConciliacionRoute = AdminConciliacionRouteImport.update({
+  id: '/conciliacion',
+  path: '/conciliacion',
+  getParentRoute: () => AdminRoute,
+} as any)
 const AdminConfiguracionRoute = AdminConfiguracionRouteImport.update({
   id: '/configuracion',
   path: '/configuracion',
@@ -77,6 +84,11 @@ const AdminLogrosRoute = AdminLogrosRouteImport.update({
   path: '/logros',
   getParentRoute: () => AdminRoute,
 } as any)
+const AdminPagosRoute = AdminPagosRouteImport.update({
+  id: '/pagos',
+  path: '/pagos',
+  getParentRoute: () => AdminRoute,
+} as any)
 const AdminUsuariosRoute = AdminUsuariosRouteImport.update({
   id: '/usuarios',
   path: '/usuarios',
@@ -89,11 +101,13 @@ export interface FileRoutesByFullPath {
   '/login': typeof LoginRoute
   '/admin/adelantos': typeof AdminAdelantosRoute
   '/admin/auditorias': typeof AdminAuditoriasRoute
+  '/admin/conciliacion': typeof AdminConciliacionRoute
   '/admin/configuracion': typeof AdminConfiguracionRoute
   '/admin/control-pagos': typeof AdminControlPagosRoute
   '/admin/empresas': typeof AdminEmpresasRoute
   '/admin/historial-adelantos': typeof AdminHistorialAdelantosRoute
   '/admin/logros': typeof AdminLogrosRoute
+  '/admin/pagos': typeof AdminPagosRoute
   '/admin/usuarios': typeof AdminUsuariosRoute
   '/admin/': typeof AdminIndexRoute
 }
@@ -102,11 +116,13 @@ export interface FileRoutesByTo {
   '/login': typeof LoginRoute
   '/admin/adelantos': typeof AdminAdelantosRoute
   '/admin/auditorias': typeof AdminAuditoriasRoute
+  '/admin/conciliacion': typeof AdminConciliacionRoute
   '/admin/configuracion': typeof AdminConfiguracionRoute
   '/admin/control-pagos': typeof AdminControlPagosRoute
   '/admin/empresas': typeof AdminEmpresasRoute
   '/admin/historial-adelantos': typeof AdminHistorialAdelantosRoute
   '/admin/logros': typeof AdminLogrosRoute
+  '/admin/pagos': typeof AdminPagosRoute
   '/admin/usuarios': typeof AdminUsuariosRoute
   '/admin': typeof AdminIndexRoute
 }
@@ -117,11 +133,13 @@ export interface FileRoutesById {
   '/login': typeof LoginRoute
   '/admin/adelantos': typeof AdminAdelantosRoute
   '/admin/auditorias': typeof AdminAuditoriasRoute
+  '/admin/conciliacion': typeof AdminConciliacionRoute
   '/admin/configuracion': typeof AdminConfiguracionRoute
   '/admin/control-pagos': typeof AdminControlPagosRoute
   '/admin/empresas': typeof AdminEmpresasRoute
   '/admin/historial-adelantos': typeof AdminHistorialAdelantosRoute
   '/admin/logros': typeof AdminLogrosRoute
+  '/admin/pagos': typeof AdminPagosRoute
   '/admin/usuarios': typeof AdminUsuariosRoute
   '/admin/': typeof AdminIndexRoute
 }
@@ -133,11 +151,13 @@ export interface FileRouteTypes {
     | '/login'
     | '/admin/adelantos'
     | '/admin/auditorias'
+    | '/admin/conciliacion'
     | '/admin/configuracion'
     | '/admin/control-pagos'
     | '/admin/empresas'
     | '/admin/historial-adelantos'
     | '/admin/logros'
+    | '/admin/pagos'
     | '/admin/usuarios'
     | '/admin/'
   fileRoutesByTo: FileRoutesByTo
@@ -146,11 +166,13 @@ export interface FileRouteTypes {
     | '/login'
     | '/admin/adelantos'
     | '/admin/auditorias'
+    | '/admin/conciliacion'
     | '/admin/configuracion'
     | '/admin/control-pagos'
     | '/admin/empresas'
     | '/admin/historial-adelantos'
     | '/admin/logros'
+    | '/admin/pagos'
     | '/admin/usuarios'
     | '/admin'
   id:
@@ -160,11 +182,13 @@ export interface FileRouteTypes {
     | '/login'
     | '/admin/adelantos'
     | '/admin/auditorias'
+    | '/admin/conciliacion'
     | '/admin/configuracion'
     | '/admin/control-pagos'
     | '/admin/empresas'
     | '/admin/historial-adelantos'
     | '/admin/logros'
+    | '/admin/pagos'
     | '/admin/usuarios'
     | '/admin/'
   fileRoutesById: FileRoutesById
@@ -219,6 +243,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminAuditoriasRouteImport
       parentRoute: typeof AdminRoute
     }
+    '/admin/conciliacion': {
+      id: '/admin/conciliacion'
+      path: '/conciliacion'
+      fullPath: '/admin/conciliacion'
+      preLoaderRoute: typeof AdminConciliacionRouteImport
+      parentRoute: typeof AdminRoute
+    }
     '/admin/configuracion': {
       id: '/admin/configuracion'
       path: '/configuracion'
@@ -254,6 +285,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminLogrosRouteImport
       parentRoute: typeof AdminRoute
     }
+    '/admin/pagos': {
+      id: '/admin/pagos'
+      path: '/pagos'
+      fullPath: '/admin/pagos'
+      preLoaderRoute: typeof AdminPagosRouteImport
+      parentRoute: typeof AdminRoute
+    }
     '/admin/usuarios': {
       id: '/admin/usuarios'
       path: '/usuarios'
@@ -267,11 +305,13 @@ declare module '@tanstack/react-router' {
 interface AdminRouteChildren {
   AdminAdelantosRoute: typeof AdminAdelantosRoute
   AdminAuditoriasRoute: typeof AdminAuditoriasRoute
+  AdminConciliacionRoute: typeof AdminConciliacionRoute
   AdminConfiguracionRoute: typeof AdminConfiguracionRoute
   AdminControlPagosRoute: typeof AdminControlPagosRoute
   AdminEmpresasRoute: typeof AdminEmpresasRoute
   AdminHistorialAdelantosRoute: typeof AdminHistorialAdelantosRoute
   AdminLogrosRoute: typeof AdminLogrosRoute
+  AdminPagosRoute: typeof AdminPagosRoute
   AdminUsuariosRoute: typeof AdminUsuariosRoute
   AdminIndexRoute: typeof AdminIndexRoute
 }
@@ -279,11 +319,13 @@ interface AdminRouteChildren {
 const AdminRouteChildren: AdminRouteChildren = {
   AdminAdelantosRoute: AdminAdelantosRoute,
   AdminAuditoriasRoute: AdminAuditoriasRoute,
+  AdminConciliacionRoute: AdminConciliacionRoute,
   AdminConfiguracionRoute: AdminConfiguracionRoute,
   AdminControlPagosRoute: AdminControlPagosRoute,
   AdminEmpresasRoute: AdminEmpresasRoute,
   AdminHistorialAdelantosRoute: AdminHistorialAdelantosRoute,
   AdminLogrosRoute: AdminLogrosRoute,
+  AdminPagosRoute: AdminPagosRoute,
   AdminUsuariosRoute: AdminUsuariosRoute,
   AdminIndexRoute: AdminIndexRoute,
 }

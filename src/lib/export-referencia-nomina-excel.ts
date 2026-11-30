@@ -1,4 +1,5 @@
 import XLSX from "xlsx-js-style";
+import { formatFechaSolicitud } from "@/lib/cuotas-adelanto";
 import type { ReferenciaNominaApi } from "@/lib/api/types";
 
 const BRAND = "166534";
@@ -177,6 +178,7 @@ export function exportReferenciaNominaExcel(data: ReferenciaNominaApi) {
     "Número Documento",
     "Nombre",
     "Apellido",
+    "Fecha Solicitud",
     "Cuota #",
     "Total Cuotas",
     "Fecha Corte",
@@ -194,6 +196,7 @@ export function exportReferenciaNominaExcel(data: ReferenciaNominaApi) {
       textCell(d.numero_documento),
       textCell(d.nombre),
       textCell(d.apellido),
+      textCell(formatFechaSolicitud(d.fecha_solicitud)),
       textCell(`${d.cuota_numero} de ${d.total_cuotas}`),
       textCell(d.total_cuotas),
       textCell(d.fecha_corte),
@@ -211,6 +214,7 @@ export function exportReferenciaNominaExcel(data: ReferenciaNominaApi) {
     { wch: 16 },
     { wch: 18 },
     { wch: 20 },
+    { wch: 22 },
     { wch: 12 },
     { wch: 12 },
     { wch: 12 },
