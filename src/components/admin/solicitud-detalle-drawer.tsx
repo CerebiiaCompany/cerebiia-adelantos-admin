@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { formatFechaSolicitud } from "@/lib/cuotas-adelanto";
+import { MovimientosDinero } from "@/components/admin/movimientos-dinero";
 import { Cell, Label, Pie, PieChart } from "recharts";
 import { getSolicitudAdmin } from "@/lib/api/adelantos";
 import { ApiError } from "@/lib/api/errors";
@@ -429,6 +430,7 @@ export function SolicitudDetalleDrawer({ solicitudId, onClose }: Props) {
                   </div>
                 )}
               </div>
+              {solicitudId && <MovimientosDinero solicitudId={solicitudId} />}
             </div>
           )}
         </div>

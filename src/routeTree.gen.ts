@@ -15,6 +15,7 @@ import { Route as LoginRouteImport } from './routes/login'
 import { Route as AdminIndexRouteImport } from './routes/admin.index'
 import { Route as AdminAdelantosRouteImport } from './routes/admin.adelantos'
 import { Route as AdminAuditoriasRouteImport } from './routes/admin.auditorias'
+import { Route as AdminConciliacionRouteImport } from './routes/admin.conciliacion'
 import { Route as AdminConfiguracionRouteImport } from './routes/admin.configuracion'
 import { Route as AdminControlPagosRouteImport } from './routes/admin.control-pagos'
 import { Route as AdminEmpresasRouteImport } from './routes/admin.empresas'
@@ -51,6 +52,11 @@ const AdminAdelantosRoute = AdminAdelantosRouteImport.update({
 const AdminAuditoriasRoute = AdminAuditoriasRouteImport.update({
   id: '/auditorias',
   path: '/auditorias',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminConciliacionRoute = AdminConciliacionRouteImport.update({
+  id: '/conciliacion',
+  path: '/conciliacion',
   getParentRoute: () => AdminRoute,
 } as any)
 const AdminConfiguracionRoute = AdminConfiguracionRouteImport.update({
@@ -95,6 +101,7 @@ export interface FileRoutesByFullPath {
   '/login': typeof LoginRoute
   '/admin/adelantos': typeof AdminAdelantosRoute
   '/admin/auditorias': typeof AdminAuditoriasRoute
+  '/admin/conciliacion': typeof AdminConciliacionRoute
   '/admin/configuracion': typeof AdminConfiguracionRoute
   '/admin/control-pagos': typeof AdminControlPagosRoute
   '/admin/empresas': typeof AdminEmpresasRoute
@@ -109,6 +116,7 @@ export interface FileRoutesByTo {
   '/login': typeof LoginRoute
   '/admin/adelantos': typeof AdminAdelantosRoute
   '/admin/auditorias': typeof AdminAuditoriasRoute
+  '/admin/conciliacion': typeof AdminConciliacionRoute
   '/admin/configuracion': typeof AdminConfiguracionRoute
   '/admin/control-pagos': typeof AdminControlPagosRoute
   '/admin/empresas': typeof AdminEmpresasRoute
@@ -125,6 +133,7 @@ export interface FileRoutesById {
   '/login': typeof LoginRoute
   '/admin/adelantos': typeof AdminAdelantosRoute
   '/admin/auditorias': typeof AdminAuditoriasRoute
+  '/admin/conciliacion': typeof AdminConciliacionRoute
   '/admin/configuracion': typeof AdminConfiguracionRoute
   '/admin/control-pagos': typeof AdminControlPagosRoute
   '/admin/empresas': typeof AdminEmpresasRoute
@@ -142,6 +151,7 @@ export interface FileRouteTypes {
     | '/login'
     | '/admin/adelantos'
     | '/admin/auditorias'
+    | '/admin/conciliacion'
     | '/admin/configuracion'
     | '/admin/control-pagos'
     | '/admin/empresas'
@@ -156,6 +166,7 @@ export interface FileRouteTypes {
     | '/login'
     | '/admin/adelantos'
     | '/admin/auditorias'
+    | '/admin/conciliacion'
     | '/admin/configuracion'
     | '/admin/control-pagos'
     | '/admin/empresas'
@@ -171,6 +182,7 @@ export interface FileRouteTypes {
     | '/login'
     | '/admin/adelantos'
     | '/admin/auditorias'
+    | '/admin/conciliacion'
     | '/admin/configuracion'
     | '/admin/control-pagos'
     | '/admin/empresas'
@@ -231,6 +243,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminAuditoriasRouteImport
       parentRoute: typeof AdminRoute
     }
+    '/admin/conciliacion': {
+      id: '/admin/conciliacion'
+      path: '/conciliacion'
+      fullPath: '/admin/conciliacion'
+      preLoaderRoute: typeof AdminConciliacionRouteImport
+      parentRoute: typeof AdminRoute
+    }
     '/admin/configuracion': {
       id: '/admin/configuracion'
       path: '/configuracion'
@@ -286,6 +305,7 @@ declare module '@tanstack/react-router' {
 interface AdminRouteChildren {
   AdminAdelantosRoute: typeof AdminAdelantosRoute
   AdminAuditoriasRoute: typeof AdminAuditoriasRoute
+  AdminConciliacionRoute: typeof AdminConciliacionRoute
   AdminConfiguracionRoute: typeof AdminConfiguracionRoute
   AdminControlPagosRoute: typeof AdminControlPagosRoute
   AdminEmpresasRoute: typeof AdminEmpresasRoute
@@ -299,6 +319,7 @@ interface AdminRouteChildren {
 const AdminRouteChildren: AdminRouteChildren = {
   AdminAdelantosRoute: AdminAdelantosRoute,
   AdminAuditoriasRoute: AdminAuditoriasRoute,
+  AdminConciliacionRoute: AdminConciliacionRoute,
   AdminConfiguracionRoute: AdminConfiguracionRoute,
   AdminControlPagosRoute: AdminControlPagosRoute,
   AdminEmpresasRoute: AdminEmpresasRoute,
