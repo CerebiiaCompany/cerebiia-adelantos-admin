@@ -15,6 +15,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { ApiError } from "@/lib/api/errors";
 import { formatCOP } from "@/lib/admin-store";
 import { liberarCuotasEmpresa } from "@/lib/api/admin";
+import { getSaldoEmpresa } from "@/lib/api/liberacion-cupo";
 import type { ControlPagoEmpresaApi, LiberarCuotasResponse } from "@/lib/api/types";
 import { toast } from "sonner";
 import {
@@ -30,13 +31,19 @@ import {
 } from "lucide-react";
 
 /** Respuesta 409 del backend cuando lo pagado no coincide con lo que se libera. */
-type PagoNoCuadra = { esperado: number; recibido: number };
+type PagoNoCuadra = { esperado: number; recibido: number; periodo: number; saldoAnterior: number };
 
 function leerPagoNoCuadra(err: unknown): PagoNoCuadra | null {
   if (!(err instanceof ApiError) || err.status !== 409) return null;
   const body = err.body as Record<string, unknown> | undefined;
   if (!body || body.codigo !== "pago_no_cuadra") return null;
-  return { esperado: Number(body.monto_esperado), recibido: Number(body.monto_recibido) };
+  const esperado = Number(body.monto_esperado);
+  return {
+    esperado,
+    recibido: Number(body.monto_recibido),
+    periodo: body.monto_periodo !== undefined ? Number(body.monto_periodo) : esperado,
+    saldoAnterior: Number(body.saldo_anterior ?? 0),
+  };
 }
 
 function soloDigitos(v: string): string {
@@ -74,19 +81,41 @@ export function LiberarPagosDialog({
   const [nota, setNota] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // Saldo corriente de la empresa: + debe de pagos parciales; - saldo a favor.
+  const [saldoEmpresa, setSaldoEmpresa] = useState(0);
 
   const totalCobrar = Number(empresa?.total_a_cobrar) || 0;
   const totalPagado = Number(empresa?.total_pagado) || 0;
   const solicitudesCount = empresa?.solicitudes_pagadas || 0;
 
-  // Al abrir para otra empresa/periodo, el monto arranca con lo que se le cobró.
+  const empresaId = empresa?.empresa_id;
+  // Lo esperado = lo del periodo + el saldo que la empresa traía (o - su saldo a favor).
+  const totalEsperado = Math.max(totalCobrar + saldoEmpresa, 0);
+
+  // Al abrir para otra empresa/periodo se consulta su saldo y el monto arranca con lo esperado.
   React.useEffect(() => {
-    if (!open) return;
+    if (!open || !empresaId) return;
+    let cancelado = false;
+    setSaldoEmpresa(0);
     setMontoRecibido(totalCobrar > 0 ? String(Math.round(totalCobrar)) : "");
     setNoCuadra(null);
     setAceptarDiferencia(false);
     setError(null);
-  }, [open, empresa?.empresa_id, periodo, totalCobrar]);
+    getSaldoEmpresa(empresaId)
+      .then((r) => {
+        if (cancelado) return;
+        const saldo = Number(r.saldo) || 0;
+        setSaldoEmpresa(saldo);
+        const esperado = Math.max(totalCobrar + saldo, 0);
+        setMontoRecibido(esperado > 0 ? String(Math.round(esperado)) : "");
+      })
+      .catch(() => {
+        // Sin saldo disponible el backend igual concilia contra él al registrar.
+      });
+    return () => {
+      cancelado = true;
+    };
+  }, [open, empresaId, periodo, totalCobrar]);
 
   const montoNumero = Number(montoRecibido || 0);
   const requiereNota = aceptarDiferencia && !nota.trim();
@@ -219,6 +248,32 @@ export function LiberarPagosDialog({
                 </p>
                 <p className="font-semibold text-primary mt-0.5">{formatCOP(totalCobrar)}</p>
               </div>
+              {saldoEmpresa !== 0 && (
+                <div>
+                  <p className="text-muted-foreground flex items-center gap-1">
+                    <Coins className="size-3" />
+                    {saldoEmpresa > 0 ? "Saldo pendiente" : "Saldo a favor"}
+                  </p>
+                  <p
+                    className={
+                      saldoEmpresa > 0
+                        ? "font-semibold text-amber-600 mt-0.5"
+                        : "font-semibold text-emerald-600 mt-0.5"
+                    }
+                  >
+                    {saldoEmpresa > 0 ? "+" : "−"}
+                    {formatCOP(Math.abs(saldoEmpresa))}
+                  </p>
+                </div>
+              )}
+              {saldoEmpresa !== 0 && (
+                <div>
+                  <p className="text-muted-foreground flex items-center gap-1">
+                    <Wallet className="size-3" /> Total esperado
+                  </p>
+                  <p className="font-semibold text-primary mt-0.5">{formatCOP(totalEsperado)}</p>
+                </div>
+              )}
               <div>
                 <p className="text-muted-foreground flex items-center gap-1">
                   <CheckCircle2 className="size-3" /> Adelantos pagados
@@ -249,8 +304,9 @@ export function LiberarPagosDialog({
               disabled={submitting}
             />
             <p className="text-[11px] text-muted-foreground">
-              Se compara con lo que se libera (capital + comisión de las cuotas del periodo). Si no
-              coincide, el sistema te lo muestra antes de registrar nada.
+              Se compara con lo que se libera (capital + comisión de las cuotas del periodo) más el
+              saldo pendiente de la empresa. Si no coincide, el sistema te lo muestra antes de
+              registrar nada; la diferencia aceptada queda como saldo para el próximo pago.
             </p>
           </div>
 
@@ -265,10 +321,19 @@ export function LiberarPagosDialog({
                     <strong>{formatCOP(noCuadra.recibido)}</strong> · diferencia{" "}
                     <strong>{formatCOP(noCuadra.recibido - noCuadra.esperado)}</strong>
                   </p>
+                  {noCuadra.saldoAnterior !== 0 && (
+                    <p>
+                      Lo esperado incluye {formatCOP(noCuadra.periodo)} del periodo y{" "}
+                      {noCuadra.saldoAnterior > 0
+                        ? `${formatCOP(noCuadra.saldoAnterior)} de saldo pendiente`
+                        : `−${formatCOP(-noCuadra.saldoAnterior)} de saldo a favor`}
+                      .
+                    </p>
+                  )}
                   <p>
                     Revisa el monto. Si la diferencia es correcta (por ejemplo, la empresa pagará el
-                    saldo después), acéptala y explica el motivo en las observaciones: quedará
-                    registrada en la trazabilidad.
+                    saldo después), acéptala y explica el motivo en las observaciones: queda como
+                    saldo de la empresa y se suma (o descuenta) en su próximo pago.
                   </p>
                 </div>
               </div>

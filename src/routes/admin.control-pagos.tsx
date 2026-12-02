@@ -66,6 +66,7 @@ import {
 import { cn } from "@/lib/utils";
 import { LiberarPagosDialog } from "@/components/admin/liberar-pagos-dialog";
 import { LiberacionCupoDialog } from "@/components/admin/liberacion-cupo-dialog";
+import { CarteraCobroPanel } from "@/components/admin/cartera-cobro-panel";
 import { InformeCuotasLiberadasDialog } from "@/components/admin/informe-cuotas-liberadas-dialog";
 import { DetalleAdelantosCobroDialog } from "@/components/admin/detalle-adelantos-cobro-dialog";
 import type { LiberarCuotasResponse } from "@/lib/api/types";
@@ -133,7 +134,11 @@ function ControlPagosPage() {
   const [mobileFiltrosOpen, setMobileFiltrosOpen] = useState(false);
   const [liberarModalEmpresa, setLiberarModalEmpresa] = useState<ControlPagoEmpresaApi | null>(null);
   const [liberarModalOpen, setLiberarModalOpen] = useState(false);
-  const [politicaEmpresa, setPoliticaEmpresa] = useState<ControlPagoEmpresaApi | null>(null);
+  const [politicaEmpresa, setPoliticaEmpresa] = useState<{
+    empresa_id: string;
+    empresa_nombre: string;
+  } | null>(null);
+  const [carteraKey, setCarteraKey] = useState(0);
   const [detalleModalEmpresa, setDetalleModalEmpresa] = useState<ControlPagoEmpresaApi | null>(null);
   const [detalleModalOpen, setDetalleModalOpen] = useState(false);
   const [informeModalOpen, setInformeModalOpen] = useState(false);
@@ -323,6 +328,8 @@ function ControlPagosPage() {
           {error}
         </p>
       )}
+
+      <CarteraCobroPanel refreshKey={carteraKey} onOpenEmpresa={setPoliticaEmpresa} />
 
       <div className="admin-panel-card space-y-4 p-4 sm:p-5">
         {/* Botón Filtros para Móvil */}
@@ -970,7 +977,10 @@ function ControlPagosPage() {
       <LiberacionCupoDialog
         empresa={politicaEmpresa}
         onOpenChange={(open) => !open && setPoliticaEmpresa(null)}
-        onChanged={() => void load()}
+        onChanged={() => {
+          void load();
+          setCarteraKey((k) => k + 1);
+        }}
       />
       <LiberarPagosDialog
         open={liberarModalOpen}
@@ -985,6 +995,7 @@ function ControlPagosPage() {
           setInformeData(res);
           setInformeModalOpen(true);
           void load();
+          setCarteraKey((k) => k + 1);
         }}
       />
 
