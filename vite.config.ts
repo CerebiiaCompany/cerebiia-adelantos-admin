@@ -14,9 +14,9 @@ const SECURITY_HEADERS = {
   "Content-Security-Policy": [
     "default-src 'self'",
     "script-src 'self' 'unsafe-inline'",
-    "connect-src 'self' https://api-adelantos.cerebiia.com.co wss://api-adelantos.cerebiia.com.co https://*.amazonaws.com",
-    "img-src 'self' data: blob: https://api-adelantos.cerebiia.com.co https://*.amazonaws.com",
-    "frame-src 'self' blob: https://api-adelantos.cerebiia.com.co https://*.amazonaws.com",
+    "connect-src 'self' https://api.zupapp.co wss://api.zupapp.co https://api-adelantos.cerebiia.com.co wss://api-adelantos.cerebiia.com.co https://*.amazonaws.com",
+    "img-src 'self' data: blob: https://api.zupapp.co https://api-adelantos.cerebiia.com.co https://*.amazonaws.com",
+    "frame-src 'self' blob: https://api.zupapp.co https://api-adelantos.cerebiia.com.co https://*.amazonaws.com",
     "media-src 'self' data:",
     "style-src 'self' 'unsafe-inline'",
     "font-src 'self' data:",
