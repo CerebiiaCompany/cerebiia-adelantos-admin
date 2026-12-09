@@ -52,6 +52,7 @@ import {
   Search,
 } from "lucide-react";
 import { PersonalizarPorcentajeDialog } from "@/components/admin/personalizar-porcentaje-dialog";
+import { BancosHabilitadosPanel } from "@/components/admin/bancos-habilitados-panel";
 
 export const Route = createFileRoute("/admin/configuracion")({
   head: () => ({ meta: [{ title: "Configuración — Panel" }] }),
@@ -844,6 +845,9 @@ function ConfiguracionPage() {
               </table>
             </div>
           </div>
+
+          {/* Bancos habilitados para dispersión */}
+          <BancosHabilitadosPanel />
 
           {/* Historial de cambios */}
           <div className="admin-panel-card-flush">

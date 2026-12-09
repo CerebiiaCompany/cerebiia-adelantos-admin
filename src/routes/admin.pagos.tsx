@@ -354,6 +354,15 @@ function ColaTable({
 
   useEffect(() => setPage(1), [filtro]);
 
+  // Banco deshabilitado: el pago queda retenido (no se puede exportar) hasta que
+  // el empleado actualice su cuenta. El backend también lo bloquea.
+  const retenida = useCallback(
+    (r: FilaDispersionApi) => variant === "por_pagar" && r.banco_habilitado === false,
+    [variant],
+  );
+  const seleccionables = useMemo(() => visibles.filter((r) => !retenida(r)), [visibles, retenida]);
+  const retenidas = useMemo(() => rows.filter(retenida).length, [rows, retenida]);
+
   const totalPages = Math.max(1, Math.ceil(visibles.length / PAGE_SIZE));
   const pageRows = visibles.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
   const seleccionadas = useMemo(
@@ -362,13 +371,13 @@ function ColaTable({
   );
   const montoSeleccionado = sumMonto(seleccionadas);
   const allVisibleSelected =
-    visibles.length > 0 && visibles.every((r) => selected.has(r.solicitud_id));
-  const someVisibleSelected = visibles.some((r) => selected.has(r.solicitud_id));
+    seleccionables.length > 0 && seleccionables.every((r) => selected.has(r.solicitud_id));
+  const someVisibleSelected = seleccionables.some((r) => selected.has(r.solicitud_id));
 
   const toggleAll = (checked: boolean) => {
     setSelected((prev) => {
       const next = new Set(prev);
-      for (const r of visibles) {
+      for (const r of seleccionables) {
         if (checked) next.add(r.solicitud_id);
         else next.delete(r.solicitud_id);
       }
@@ -486,6 +495,12 @@ function ColaTable({
       )}
 
       {error && <p className="px-4 py-3 text-sm text-destructive">{error}</p>}
+      {retenidas > 0 && (
+        <p className="px-4 py-2 text-xs text-amber-700 bg-amber-50 border-b border-amber-200">
+          {retenidas} pago(s) retenido(s): el banco del empleado no está habilitado. No se pueden
+          exportar hasta que el empleado actualice su banco y número de cuenta.
+        </p>
+      )}
       {truncado && (
         <p className="px-4 py-2 text-xs text-amber-700 bg-amber-50 border-b border-amber-200">
           Se muestran las {rows.length} más antiguas de {total}. Procesa este lote y actualiza para
@@ -504,7 +519,7 @@ function ColaTable({
                   }
                   onCheckedChange={(v) => toggleAll(v === true)}
                   aria-label="Seleccionar todas"
-                  disabled={!visibles.length}
+                  disabled={!seleccionables.length}
                 />
               </th>
               <th className="admin-table-th text-left">Empleado</th>
@@ -547,6 +562,8 @@ function ColaTable({
                       checked={selected.has(r.solicitud_id)}
                       onCheckedChange={(v) => toggleOne(r.solicitud_id, v === true)}
                       aria-label={`Seleccionar ${r.empleado_nombre}`}
+                      disabled={retenida(r)}
+                      title={retenida(r) ? "Retenida: banco no habilitado" : undefined}
                     />
                   </td>
                   <td>
@@ -561,6 +578,11 @@ function ColaTable({
                     <div className="admin-table-cell-note tabular font-mono">
                       {r.tipo_cuenta === "corriente" ? "Corriente" : "Ahorros"} · {r.numero_cuenta}
                     </div>
+                    {retenida(r) && (
+                      <span className="mt-1 inline-block rounded-full border border-amber-300 bg-amber-50 px-2 py-0.5 text-[11px] font-medium text-amber-800">
+                        Retenida · banco no habilitado
+                      </span>
+                    )}
                   </td>
                   <td className="text-right admin-table-cell-money tabular text-primary font-semibold">
                     {formatCOP(Number(r.monto_a_transferir))}

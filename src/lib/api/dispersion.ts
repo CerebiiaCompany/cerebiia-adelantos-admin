@@ -24,6 +24,8 @@ export type FilaDispersionApi = {
   empleado_celular: string;
   banco_nombre: string;
   banco_codigo: string;
+  /** false = banco deshabilitado: el pago queda retenido hasta que el empleado cambie su cuenta. */
+  banco_habilitado: boolean;
   tipo_cuenta: string;
   numero_cuenta: string;
   empresa_id: string;
