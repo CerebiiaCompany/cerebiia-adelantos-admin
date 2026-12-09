@@ -110,13 +110,6 @@ export function listCuotasSolicitud(solicitudId: string) {
   });
 }
 
-export function pagarCuota(cuotaId: string) {
-  return apiRequest<CuotaAdelantoApi>(`/adelantos/cuotas/${cuotaId}/pagar/`, {
-    method: "POST",
-    auth: true,
-  });
-}
-
 export function getEmpleadosMetricas() {
   return apiRequest<EmpleadosMetricasApi>("/empleados/admin/metricas/", { auth: true });
 }

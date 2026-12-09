@@ -139,7 +139,7 @@ export function getHistorialAdelantosAdmin(params?: ListHistorialAdelantosParams
   );
 }
 
-/** Libera las cuotas de un periodo para una empresa y restaura el saldo disponible de sus empleados */
+/** Registra el pago de un periodo. No cambia el cupo del mes en curso de los empleados. */
 export function liberarCuotasEmpresa(payload: LiberarCuotasPayload) {
   return apiRequest<LiberarCuotasResponse>(`/admin/control-pagos/liberar-cuotas/`, {
     method: "POST",

@@ -143,7 +143,10 @@ function ControlPagosPage() {
   const [detalleModalOpen, setDetalleModalOpen] = useState(false);
   const [informeModalOpen, setInformeModalOpen] = useState(false);
   const [informeData, setInformeData] = useState<LiberarCuotasResponse | null>(null);
+  const [informePeriodo, setInformePeriodo] = useState<string | null>(null);
   const [informeEmpresa, setInformeEmpresa] = useState<ControlPagoEmpresaApi | null>(null);
+  const periodoInicializado = useRef(false);
+  const ultimaCarga = useRef(0);
   const docInputRefs = useRef<Record<string, HTMLInputElement | null>>({});
   const evInputRefs = useRef<Record<string, HTMLInputElement | null>>({});
 
@@ -182,6 +185,15 @@ function ControlPagosPage() {
         if (cancelled) return;
         const opts = data.length > 0 ? data.map(toPeriodOption) : fallbackCurrentPeriod();
         setPeriodos(opts);
+        // Se cobra el mes que ya cerró: al entrar se muestra ese y no el actual.
+        if (!periodoInicializado.current) {
+          periodoInicializado.current = true;
+          const cerrado = opts.find((o) => o.value < currentPeriodValue());
+          if (cerrado) {
+            setPeriodo(cerrado.value);
+            return;
+          }
+        }
         setPeriodo((prev) =>
           opts.some((o) => o.value === prev) ? prev : (opts[0]?.value ?? currentPeriodValue()),
         );
@@ -199,6 +211,8 @@ function ControlPagosPage() {
 
   const load = useCallback(async () => {
     if (!selected) return;
+    // Al cambiar de mes, ignorar respuestas del mes anterior que lleguen tarde.
+    const carga = ++ultimaCarga.current;
     setLoading(true);
     setError(null);
     try {
@@ -213,14 +227,16 @@ function ControlPagosPage() {
           empresa_id: empresaId !== "all" ? empresaId : undefined,
         }),
       ]);
+      if (carga !== ultimaCarga.current) return;
       setRows(control);
       setCuentas(cuentasData);
     } catch (err) {
+      if (carga !== ultimaCarga.current) return;
       setError(err instanceof ApiError ? err.message : "No se pudo cargar el control de pagos.");
       setRows([]);
       setCuentas([]);
     } finally {
-      setLoading(false);
+      if (carga === ultimaCarga.current) setLoading(false);
     }
   }, [selected, empresaId]);
 
@@ -304,7 +320,14 @@ function ControlPagosPage() {
     void runAction(`doc:${cuentaId}`, () => adjuntarDocumentoCobro(cuentaId, file));
   }
 
-  function onVerificar(cuenta: CuentaCobroApi) {
+  function onVerificar(cuenta: CuentaCobroApi, row: ControlPagoEmpresaApi) {
+    // La evidencia no es el dinero: si falta registrar el pago, se registra y la
+    // cuenta queda verificada sola.
+    if (Number(row.total_a_cobrar) > 0) {
+      setLiberarModalEmpresa(row);
+      setLiberarModalOpen(true);
+      return;
+    }
     if (!window.confirm("¿Confirmar verificación de la evidencia de pago?")) return;
     void runAction(`verificar:${cuenta.id}`, () => verificarCuentaCobro(cuenta.id));
   }
@@ -687,8 +710,8 @@ function ControlPagosPage() {
                             </TooltipTrigger>
                             <TooltipContent side="top" className="text-xs font-medium">
                               {isVerificada
-                                ? "La cuenta está verificada, pero aún debes liberar las cuotas y restaurar saldo."
-                                : "Liberar pagos de cuotas y restaurar saldo"}
+                                ? "Quedan cuotas sin pago registrado en esta cuenta: registra el pago."
+                                : "Registrar el pago de la empresa"}
                             </TooltipContent>
                           </Tooltip>
                         ) : null}
@@ -731,7 +754,7 @@ function ControlPagosPage() {
                             Descargar Excel de descuentos de nómina
                           </TooltipContent>
                         </Tooltip>
-                        {!cuenta && Number(row.total_a_cobrar) > 0 && (
+                        {!cuenta && Number(row.total_a_cobrar) > 0 && periodo < currentPeriodValue() && (
                           <>
                             <input
                               ref={(el) => {
@@ -857,14 +880,16 @@ function ControlPagosPage() {
                                   size="icon"
                                   disabled={!!busy}
                                   className="size-8 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white shadow-xs cursor-pointer"
-                                  onClick={() => onVerificar(cuenta)}
+                                  onClick={() => onVerificar(cuenta, row)}
                                   aria-label="Verificar cuenta de cobro"
                                 >
                                   <Check className="size-4" />
                                 </Button>
                               </TooltipTrigger>
                               <TooltipContent side="top" className="text-xs font-medium">
-                                Verificar cuenta de cobro
+                                {totalCobrar > 0
+                                  ? "Registrar el pago y verificar la cuenta"
+                                  : "Verificar cuenta de cobro"}
                               </TooltipContent>
                             </Tooltip>
                             <Tooltip>
@@ -986,15 +1011,19 @@ function ControlPagosPage() {
         open={liberarModalOpen}
         onOpenChange={setLiberarModalOpen}
         empresa={liberarModalEmpresa}
-        periodo={periodo}
-        periodoLabel={selected?.label}
-        onSuccess={(res) => {
+        onSuccess={(res, periodoPagado) => {
           if (liberarModalEmpresa) {
             setInformeEmpresa(liberarModalEmpresa);
           }
           setInformeData(res);
+          setInformePeriodo(periodoPagado);
           setInformeModalOpen(true);
-          void load();
+          // Mostrar el mes que se pagó; si ya era el visible, solo recargar.
+          if (periodoPagado !== periodo && periodos.some((p) => p.value === periodoPagado)) {
+            setPeriodo(periodoPagado);
+          } else {
+            void load();
+          }
           setCarteraKey((k) => k + 1);
         }}
       />
@@ -1005,7 +1034,9 @@ function ControlPagosPage() {
         informe={informeData}
         empresaNombre={informeEmpresa?.empresa_nombre}
         empresaNit={informeEmpresa?.empresa_nit}
-        periodoLabel={selected?.label}
+        periodoLabel={
+          periodos.find((p) => p.value === informePeriodo)?.label ?? informePeriodo ?? undefined
+        }
       />
 
       <DetalleAdelantosCobroDialog
