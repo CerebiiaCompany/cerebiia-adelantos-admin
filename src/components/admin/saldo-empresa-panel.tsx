@@ -98,7 +98,13 @@ export function SaldoEmpresaPanel({
   const maximo = tipoActivo === "devolucion" ? aFavor : pendiente;
   const montoNum = Number(monto || 0);
   const exigeNota = tipoActivo !== "abono";
-  const valido = montoNum > 0 && montoNum <= maximo && (!exigeNota || nota.trim().length > 0);
+  // El abono es dinero que entró al banco: sin referencia no se puede cruzar.
+  const exigeReferencia = tipoActivo === "abono";
+  const valido =
+    montoNum > 0 &&
+    montoNum <= maximo &&
+    (!exigeNota || nota.trim().length > 0) &&
+    (!exigeReferencia || referencia.trim().length > 0);
 
   const registrar = async () => {
     if (!valido) return;
@@ -213,7 +219,7 @@ export function SaldoEmpresaPanel({
             </div>
             <div className="space-y-1.5">
               <Label htmlFor="saldo-ref" className="text-xs">
-                Referencia (opcional)
+                {exigeReferencia ? "Referencia (obligatoria)" : "Referencia (opcional)"}
               </Label>
               <Input
                 id="saldo-ref"

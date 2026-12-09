@@ -169,6 +169,10 @@ export function LiberarPagosDialog({
       setError("Escribe el monto que pagó la empresa.");
       return;
     }
+    if (montoNumero > 0 && !referenciaPago.trim()) {
+      setError("Escribe la referencia de la transferencia tal como aparece en el banco.");
+      return;
+    }
     if (requiereNota) {
       setError("Para aceptar la diferencia escribe en las observaciones por qué.");
       return;
@@ -432,7 +436,8 @@ export function LiberarPagosDialog({
                   <p>
                     Revisa el monto. Si la diferencia es correcta (por ejemplo, la empresa pagará el
                     saldo después), acéptala y explica el motivo en las observaciones: queda como
-                    saldo de la empresa y se suma (o descuenta) en su próximo pago.
+                    saldo de la empresa y se suma (o descuenta) en su próximo pago. Si falta dinero y
+                    no lo paga a tiempo, la empresa entra en mora.
                   </p>
                 </div>
               </div>
@@ -466,11 +471,11 @@ export function LiberarPagosDialog({
             </p>
           </div>
 
-          {/* CAMPOS OPCIONALES */}
+          {/* REFERENCIA (obligatoria: cruza el pago con el banco) Y OBSERVACIONES */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div className="space-y-1.5">
-              <Label htmlFor="ref-pago" className="text-xs font-medium text-muted-foreground">
-                Referencia de pago / Transferencia (opcional)
+              <Label htmlFor="ref-pago" className="text-xs font-semibold text-foreground">
+                Referencia de la transferencia
               </Label>
               <Input
                 id="ref-pago"

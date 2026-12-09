@@ -78,10 +78,13 @@ export function CarteraCobroPanel({ refreshKey = 0, onOpenEmpresa }: Props) {
         0,
       ),
       vencido: cartera.reduce((s, e) => s + Number(e.monto_vencido), 0),
-      credito: cartera.reduce((s, e) => s + Number(e.exposicion_credito), 0),
+      deuda: cartera.reduce((s, e) => s + Number(e.deuda_total), 0),
     }),
     [cartera],
   );
+
+  // Sin tope, los empleados pueden seguir pidiendo hasta que la empresa entre en mora.
+  const sinTope = cartera.filter((e) => e.limite_credito === null && Number(e.deuda_total) > 0);
 
   const visibles =
     filtro === "todas" ? cartera : cartera.filter((e) => e.estado_cartera === filtro);
@@ -125,6 +128,26 @@ export function CarteraCobroPanel({ refreshKey = 0, onOpenEmpresa }: Props) {
         )}
         {error && <p className="text-xs text-destructive">{error}</p>}
 
+        {sinTope.length > 0 && (
+          <div className="flex gap-2 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-xs text-amber-900">
+            <AlertTriangle className="size-4 shrink-0 mt-0.5" />
+            <span>
+              <strong>
+                {sinTope.length === 1
+                  ? "1 empresa con deuda no tiene límite de crédito"
+                  : `${sinTope.length} empresas con deuda no tienen límite de crédito`}
+                :
+              </strong>{" "}
+              {sinTope
+                .slice(0, 3)
+                .map((e) => e.empresa_nombre)
+                .join(", ")}
+              {sinTope.length > 3 && "…"}. Haz clic en la empresa y fija cuánto estás dispuesto a
+              prestarle como máximo.
+            </span>
+          </div>
+        )}
+
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
           <Total label="Por cobrar (meses cerrados)" value={totales.porCobrar} />
           <Total
@@ -132,7 +155,7 @@ export function CarteraCobroPanel({ refreshKey = 0, onOpenEmpresa }: Props) {
             value={totales.vencido}
             tone={totales.vencido > 0 ? "bad" : undefined}
           />
-          <Total label="Liberado a crédito sin pagar" value={totales.credito} />
+          <Total label="Deuda total (incluye mes en curso)" value={totales.deuda} />
         </div>
 
         <div className="flex flex-wrap gap-1.5">
@@ -163,7 +186,7 @@ export function CarteraCobroPanel({ refreshKey = 0, onOpenEmpresa }: Props) {
               <th>Periodo más antiguo sin pagar</th>
               <th className="text-right">Por cobrar</th>
               <th className="text-right">Vencido</th>
-              <th className="text-right">Liberado a crédito</th>
+              <th className="text-right">Deuda total</th>
               <th>Último pago</th>
               <th>Paga en promedio</th>
             </tr>
@@ -243,11 +266,20 @@ export function CarteraCobroPanel({ refreshKey = 0, onOpenEmpresa }: Props) {
                     {formatCOP(Number(e.monto_vencido))}
                   </td>
                   <td className="text-right tabular">
-                    {formatCOP(Number(e.exposicion_credito))}
-                    {e.limite_credito && (
-                      <div className="text-xs text-muted-foreground">
+                    {formatCOP(Number(e.deuda_total))}
+                    {e.limite_credito ? (
+                      <div
+                        className={cn(
+                          "text-xs",
+                          Number(e.deuda_total) >= Number(e.limite_credito) * 0.8
+                            ? "font-semibold text-destructive"
+                            : "text-muted-foreground",
+                        )}
+                      >
                         de {formatCOP(Number(e.limite_credito))}
                       </div>
+                    ) : (
+                      <div className="text-xs text-amber-700">Sin límite</div>
                     )}
                   </td>
                   <td className="text-sm">{fmtFecha(e.ultimo_pago_en)}</td>

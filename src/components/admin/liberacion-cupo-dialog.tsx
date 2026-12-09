@@ -38,6 +38,7 @@ import {
   getEstadoLiberacion,
   getCambiosPolitica,
   getHistorialLiberaciones,
+  type AlertaCobroApi,
   type ControlCobroEmpresaApi,
   type EstadoLiberacionEmpresaApi,
   type CambioPoliticaApi,
@@ -346,9 +347,12 @@ export function LiberacionCupoDialog({ empresa, onOpenChange, onChanged }: Props
                       placeholder="Sin límite"
                       value={limiteTxt ? Number(limiteTxt).toLocaleString("es-CO") : ""}
                       onChange={(e) => setLimite(e.target.value)}
-                      disabled={!auto}
                       className="h-9"
                     />
+                    <p className="text-[11px] text-muted-foreground">
+                      Cuenta todo lo que la empresa debe, incluido el mes en curso. Al llegar, sus
+                      empleados no pueden pedir más adelantos hasta que pague.
+                    </p>
                   </div>
                   <div className="space-y-1.5 sm:col-span-2">
                     <Label htmlFor="cobro-desde" className="text-xs">
@@ -391,8 +395,7 @@ export function LiberacionCupoDialog({ empresa, onOpenChange, onChanged }: Props
                   la empresa paga noviembre el 15 de diciembre y diciembre el 20 de enero, está al
                   día y el cupo se libera cada 1.º de mes. Si un periodo sigue sin pagar más de{" "}
                   {graciaNum} día(s) después de su vencimiento, el cupo deja de liberarse hasta que
-                  pague. El límite de crédito evita que la empresa acumule más de ese monto liberado
-                  sin pagar.
+                  pague. El límite de crédito evita que la empresa llegue a deber más de ese monto.
                 </p>
                 {!valido && (
                   <p className="text-xs text-destructive">
@@ -508,8 +511,8 @@ function ResumenCartera({ estado }: { estado: EstadoLiberacionEmpresaApi }) {
           }
         />
         <Dato
-          label="Liberado a crédito"
-          value={formatCOP(Number(estado.exposicion_credito))}
+          label="Deuda total"
+          value={formatCOP(Number(estado.deuda_total))}
           hint={
             estado.credito_disponible === null
               ? "Sin límite"
@@ -559,8 +562,8 @@ function ResumenCartera({ estado }: { estado: EstadoLiberacionEmpresaApi }) {
           {estado.alertas
             .map((a) =>
               a.tipo === "por_vencer"
-                ? `${fmtPeriodo(a.periodo)} vence en ${a.dias} día(s)`
-                : `${fmtPeriodo(a.periodo)}: ${a.dias} día(s) vencido${a.tipo === "en_mora" ? " (en mora)" : ""}`,
+                ? `${nombreAlerta(a)} vence en ${a.dias} día(s)`
+                : `${nombreAlerta(a)}: ${a.dias} día(s) vencido${a.tipo === "en_mora" ? " (en mora)" : ""}`,
             )
             .join(" · ")}
           . La empresa y los administradores reciben estos avisos automáticamente.
@@ -568,6 +571,10 @@ function ResumenCartera({ estado }: { estado: EstadoLiberacionEmpresaApi }) {
       )}
     </div>
   );
+}
+
+function nombreAlerta(a: AlertaCobroApi): string {
+  return a.concepto === "saldo" ? "Saldo de un pago incompleto" : fmtPeriodo(a.periodo);
 }
 
 function PeriodosTable({ control }: { control: ControlCobroEmpresaApi | null }) {

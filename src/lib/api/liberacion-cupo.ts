@@ -14,7 +14,7 @@ export type PoliticaLiberacionApi = {
   dia_liberacion: number;
   plazo_pago_dias: number;
   dias_gracia_pago: number;
-  /** Tope de capital liberado a crédito sin pagar; null = sin límite. */
+  /** Tope de TODO lo que la empresa puede deber (incluye el mes en curso); null = sin límite. */
   limite_credito: string | null;
   /** En mora (vencido + gracia) sus empleados no pueden pedir adelantos nuevos. */
   bloquear_adelantos_en_mora: boolean;
@@ -50,6 +50,8 @@ export type AlertaCobroApi = {
   fecha_vencimiento: string;
   fecha_limite_gracia: string;
   dias: number;
+  /** "saldo" = lo que faltó de un pago incompleto. */
+  concepto?: "periodo" | "saldo";
 };
 
 export type EstadoLiberacionEmpresaApi = {
@@ -68,6 +70,8 @@ export type EstadoLiberacionEmpresaApi = {
   cuotas_retenidas: number;
   monto_retenido: string;
   exposicion_credito: string;
+  /** Todo lo que debe hoy: meses sin pagar, mes en curso, solicitudes por enviar y saldo. */
+  deuda_total: string;
   credito_disponible: string | null;
   liberacion_permitida: boolean;
   motivo_bloqueo: string | null;
@@ -191,6 +195,8 @@ export type CarteraEmpresaApi = {
   monto_vencido: string;
   monto_por_cobrar: string;
   exposicion_credito: string;
+  /** Todo lo que debe hoy: meses sin pagar, mes en curso, solicitudes por enviar y saldo. */
+  deuda_total: string;
   limite_credito: string | null;
   ultimo_pago_en: string | null;
   promedio_dias_vs_vencimiento: string | null;
