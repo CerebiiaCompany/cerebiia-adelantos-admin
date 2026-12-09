@@ -812,7 +812,8 @@ function BuscarPorDocumento({
           <h2 className="admin-section-title">Reportar pago fallido</h2>
           <p className="text-xs text-muted-foreground mt-0.5">
             Busca por número de documento la solicitud cuyo pago rebotó. El empleado recibirá el
-            motivo y el valor vuelve a su cupo disponible.
+            motivo y el valor vuelve a su cupo disponible. Si ya estaba en una cuenta de cobro sin
+            pagar, se retira y tendrás que subir el PDF corregido en Control de pagos.
           </p>
         </div>
         <form

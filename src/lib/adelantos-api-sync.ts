@@ -4,7 +4,6 @@ import {
   listCuotasSolicitud,
   listSolicitudesAdmin,
   marcarEnRevision,
-  pagarCuota,
   rechazarSolicitudAdmin,
   subirComprobantePago,
 } from "@/lib/api/adelantos";
@@ -45,24 +44,6 @@ export async function syncSubirComprobante(
   if (!isBackendUuid(solicitudId)) return null;
   const res = await subirComprobantePago(solicitudId, file);
   return resolveComprobanteUrl(res.comprobante_pago_url, res.comprobante_pago) ?? file.name;
-}
-
-/** Marca una cuota de nómina como pagada en el backend. */
-export async function syncPagarCuota(cuotaId: string): Promise<boolean> {
-  if (!isBackendUuid(cuotaId)) return false;
-  await pagarCuota(cuotaId);
-  return true;
-}
-
-/** Paga todas las cuotas pendientes de nómina de una solicitud en el backend. */
-export async function syncPagarCuotasSolicitud(solicitudId: string): Promise<boolean> {
-  if (!isBackendUuid(solicitudId)) return false;
-  const cuotas = await listCuotasSolicitud(solicitudId);
-  const pendientes = cuotas.filter((c) => c.estado === "pendiente");
-  for (const cuota of pendientes) {
-    await pagarCuota(cuota.id);
-  }
-  return true;
 }
 
 /** @deprecated Prefer useSolicitudesAdmin (paginado). Solo para exports/jobs offline. */

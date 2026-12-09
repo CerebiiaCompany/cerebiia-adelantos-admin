@@ -109,10 +109,10 @@ export function InformeCuotasLiberadasDialog({
               </div>
               <div>
                 <DialogTitle className="text-xl font-bold tracking-tight text-foreground flex items-center gap-2">
-                  Informe de Cuotas Liberadas y Reintegro de Saldos
+                  Informe de cuotas pagadas
                 </DialogTitle>
                 <DialogDescription className="text-xs text-muted-foreground mt-0.5">
-                  Verificación de amortizaciones y actualización de cupo disponible por empleado.
+                  Cuotas saldadas por la empresa y cupo actual de cada empleado.
                 </DialogDescription>
               </div>
             </div>
@@ -147,13 +147,13 @@ export function InformeCuotasLiberadasDialog({
             <div className="p-3.5 rounded-2xl border border-emerald-200/80 bg-emerald-50/50 dark:border-emerald-900/50 dark:bg-emerald-950/20">
               <div className="flex items-center gap-2 text-xs font-semibold text-emerald-900 dark:text-emerald-300">
                 <Coins className="size-4 text-emerald-600 dark:text-emerald-400" />
-                Total monto liberado
+                Total pagado
               </div>
               <p className="text-xl font-bold text-emerald-950 dark:text-emerald-200 mt-1 font-mono">
                 {formatCOP(totalMonto)}
               </p>
               <p className="text-[11px] text-emerald-700 dark:text-emerald-400 mt-0.5">
-                Reintegrado a cupos disponibles
+                Capital del periodo, sin comisión
               </p>
             </div>
 

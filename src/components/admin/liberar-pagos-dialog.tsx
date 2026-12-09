@@ -15,7 +15,8 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { ApiError } from "@/lib/api/errors";
 import { formatCOP } from "@/lib/admin-store";
 import { liberarCuotasEmpresa } from "@/lib/api/admin";
-import { getSaldoEmpresa } from "@/lib/api/liberacion-cupo";
+import { getControlCobroEmpresa, type PeriodoCobroApi } from "@/lib/api/liberacion-cupo";
+import { cn } from "@/lib/utils";
 import type { ControlPagoEmpresaApi, LiberarCuotasResponse } from "@/lib/api/types";
 import { toast } from "sonner";
 import {
@@ -56,21 +57,31 @@ function hoyLocal(): string {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 }
 
+const ESTADO_MES: Record<string, string> = {
+  en_curso: "Mes en curso, aún no termina",
+  por_vencer: "Por vencer",
+  en_gracia: "Vencido, en días de gracia",
+  en_mora: "En mora",
+};
+
+/** "2026-11" → "noviembre 2026" */
+function nombreMes(periodo: string): string {
+  const [anio, mes] = periodo.split("-").map(Number);
+  const nombre = new Date(anio, mes - 1, 1).toLocaleDateString("es-CO", { month: "long" });
+  return `${nombre} ${anio}`;
+}
+
 interface LiberarPagosDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   empresa: ControlPagoEmpresaApi | null;
-  periodo: string; // "YYYY-MM"
-  periodoLabel?: string;
-  onSuccess?: (res: LiberarCuotasResponse) => void;
+  onSuccess?: (res: LiberarCuotasResponse, periodo: string) => void;
 }
 
 export function LiberarPagosDialog({
   open,
   onOpenChange,
   empresa,
-  periodo,
-  periodoLabel,
   onSuccess,
 }: LiberarPagosDialogProps) {
   const [montoRecibido, setMontoRecibido] = useState("");
@@ -84,44 +95,76 @@ export function LiberarPagosDialog({
   // Saldo corriente de la empresa: + debe de pagos parciales; - saldo a favor.
   const [saldoEmpresa, setSaldoEmpresa] = useState(0);
 
-  const totalCobrar = Number(empresa?.total_a_cobrar) || 0;
-  const totalPagado = Number(empresa?.total_pagado) || 0;
-  const solicitudesCount = empresa?.solicitudes_pagadas || 0;
+  // Meses con cuotas sin pagar, del más antiguo al más reciente.
+  const [meses, setMeses] = useState<PeriodoCobroApi[]>([]);
+  const [cargandoMeses, setCargandoMeses] = useState(false);
+  // El mes se elige aquí y no se hereda del filtro de la página: la empresa paga a
+  // mitad de un mes lo del mes anterior y era fácil registrarlo en el que no era.
+  const [periodo, setPeriodo] = useState("");
 
   const empresaId = empresa?.empresa_id;
+  const mesElegido = meses.find((m) => m.periodo === periodo);
+  const totalCobrar = Number(mesElegido?.pendiente) || 0;
   // Lo esperado = lo del periodo + el saldo que la empresa traía (o - su saldo a favor).
   const totalEsperado = Math.max(totalCobrar + saldoEmpresa, 0);
+  const mesAnteriorSinPagar =
+    mesElegido && meses[0].periodo !== periodo ? meses[0].periodo : null;
 
-  // Al abrir para otra empresa/periodo se consulta su saldo y el monto arranca con lo esperado.
-  React.useEffect(() => {
-    if (!open || !empresaId) return;
-    let cancelado = false;
-    setSaldoEmpresa(0);
-    setMontoRecibido(totalCobrar > 0 ? String(Math.round(totalCobrar)) : "");
+  function elegirMes(mes: PeriodoCobroApi, saldo: number) {
+    const esperado = Math.max(Number(mes.pendiente) + saldo, 0);
+    setPeriodo(mes.periodo);
+    setMontoRecibido(esperado > 0 ? String(Math.round(esperado)) : "");
     setNoCuadra(null);
     setAceptarDiferencia(false);
     setError(null);
-    getSaldoEmpresa(empresaId)
+  }
+
+  React.useEffect(() => {
+    if (!open || !empresaId) return;
+    let cancelado = false;
+    setMeses([]);
+    setPeriodo("");
+    setSaldoEmpresa(0);
+    setMontoRecibido("");
+    setReferenciaPago("");
+    setNota("");
+    setFechaPago(hoyLocal());
+    setNoCuadra(null);
+    setAceptarDiferencia(false);
+    setError(null);
+    setCargandoMeses(true);
+    getControlCobroEmpresa(empresaId)
       .then((r) => {
         if (cancelado) return;
-        const saldo = Number(r.saldo) || 0;
+        const saldo = Number(r.saldo_pendiente) - Number(r.saldo_a_favor);
+        const pendientes = r.periodos
+          .filter((p) => Number(p.pendiente) > 0 && p.estado !== "saldado_inicial")
+          .sort((a, b) => a.periodo.localeCompare(b.periodo));
         setSaldoEmpresa(saldo);
-        const esperado = Math.max(totalCobrar + saldo, 0);
-        setMontoRecibido(esperado > 0 ? String(Math.round(esperado)) : "");
+        setMeses(pendientes);
+        // Con un solo mes no hay nada que confundir; con varios se obliga a elegir.
+        if (pendientes.length === 1) elegirMes(pendientes[0], saldo);
       })
       .catch(() => {
-        // Sin saldo disponible el backend igual concilia contra él al registrar.
+        if (!cancelado) setError("No se pudieron cargar los meses pendientes. Cierra e intenta de nuevo.");
+      })
+      .finally(() => {
+        if (!cancelado) setCargandoMeses(false);
       });
     return () => {
       cancelado = true;
     };
-  }, [open, empresaId, periodo, totalCobrar]);
+  }, [open, empresaId]);
 
   const montoNumero = Number(montoRecibido || 0);
   const requiereNota = aceptarDiferencia && !nota.trim();
 
   const handleConfirm = async () => {
     if (!empresa) return;
+    if (!periodo) {
+      setError("Elige el mes que pagó la empresa.");
+      return;
+    }
     if (!montoRecibido) {
       setError("Escribe el monto que pagó la empresa.");
       return;
@@ -153,14 +196,14 @@ export function LiberarPagosDialog({
 
       toast.success(
         res.message ||
-          `Cuotas liberadas exitosamente para ${empresa.empresa_nombre}. El saldo disponible de los empleados ha sido actualizado.`,
+          `Pago de ${nombreMes(periodo)} registrado para ${empresa.empresa_nombre}.`,
         {
           duration: 5000,
         },
       );
 
       onOpenChange(false);
-      onSuccess?.(res);
+      onSuccess?.(res, periodo);
     } catch (err: unknown) {
       const diferencia = leerPagoNoCuadra(err);
       if (diferencia) {
@@ -170,7 +213,7 @@ export function LiberarPagosDialog({
       }
       const msg =
         (err as { message?: string })?.message ||
-        "No se pudo completar la liberación de cuotas. Intenta nuevamente.";
+        "No se pudo registrar el pago. Intenta nuevamente.";
       setError(msg);
       toast.error(msg);
     } finally {
@@ -193,14 +236,10 @@ export function LiberarPagosDialog({
             </div>
             <div>
               <DialogTitle className="text-xl font-bold tracking-tight text-foreground flex items-center gap-2">
-                Liberar Pagos de Cuotas
-                <span className="text-xs px-2.5 py-0.5 rounded-full font-semibold bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300 border border-emerald-200/50">
-                  Amortización
-                </span>
+                Registrar pago de la empresa
               </DialogTitle>
               <DialogDescription className="text-xs text-muted-foreground mt-1">
-                Registra el pago de cuotas por parte de la empresa y libera automáticamente el saldo
-                disponible de cada empleado.
+                Elige el mes que pagó y confirma el valor que recibiste.
               </DialogDescription>
             </div>
           </div>
@@ -212,16 +251,74 @@ export function LiberarPagosDialog({
             <Info className="size-4 text-blue-600 dark:text-blue-400 shrink-0 mt-0.5" />
             <div>
               <p className="font-semibold text-blue-950 dark:text-blue-100">
-                ¿Cómo funciona la liberación de pagos?
+                ¿Qué pasa al registrar el pago?
               </p>
               <p className="mt-0.5 text-blue-800/90 dark:text-blue-300/90">
-                Cuando la empresa paga a Cerebiia los descuentos de nómina correspondientes a la{" "}
-                <strong>Cuota 1</strong> (o cuota del mes), ese monto amortizado se reintegra de
-                forma inmediata en el <strong>Saldo Disponible</strong> de cada empleado para que
-                puedan solicitar nuevos adelantos.
+                Solo se saldan los adelantos del <strong>mes que elijas</strong>. Sus cuotas quedan pagadas y la cuenta de cobro, verificada. El cupo del mes en curso{" "}
+                <strong>no cambia</strong>: se renueva solo al empezar cada mes.
               </p>
             </div>
           </div>
+
+          <fieldset className="space-y-2" disabled={submitting}>
+            <legend className="text-xs font-semibold text-foreground">
+              ¿Qué mes pagó la empresa?
+            </legend>
+            {cargandoMeses ? (
+              <p className="flex items-center gap-2 text-xs text-muted-foreground">
+                <Loader2 className="size-3.5 animate-spin" /> Cargando meses pendientes…
+              </p>
+            ) : meses.length === 0 ? (
+              !error && (
+                <p className="text-xs text-muted-foreground">
+                  Esta empresa no tiene meses pendientes de pago.
+                </p>
+              )
+            ) : (
+              meses.map((m) => (
+                <label
+                  key={m.periodo}
+                  className={cn(
+                    "flex items-center gap-3 rounded-xl border p-3 cursor-pointer transition-colors",
+                    m.periodo === periodo
+                      ? "border-emerald-500 bg-emerald-50/70 dark:bg-emerald-950/30"
+                      : "border-border/80 hover:bg-muted/40",
+                  )}
+                >
+                  <input
+                    type="radio"
+                    name="mes-pagado"
+                    className="size-4 accent-emerald-600"
+                    checked={m.periodo === periodo}
+                    onChange={() => elegirMes(m, saldoEmpresa)}
+                  />
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-sm font-semibold text-foreground first-letter:uppercase">
+                      {nombreMes(m.periodo)}
+                    </span>
+                    <span className="block text-[11px] text-muted-foreground">
+                      {ESTADO_MES[m.estado] ?? "Pendiente"}
+                    </span>
+                  </span>
+                  <span className="text-sm font-semibold tabular-nums text-foreground">
+                    {formatCOP(Number(m.pendiente))}
+                  </span>
+                </label>
+              ))
+            )}
+            {(mesElegido?.estado === "en_curso" || mesAnteriorSinPagar) && (
+              <div className="flex items-start gap-2 rounded-xl border border-amber-300/80 bg-amber-50/80 p-3 text-xs text-amber-950 dark:border-amber-500/30 dark:bg-amber-950/30 dark:text-amber-100">
+                <AlertTriangle className="size-4 shrink-0 text-amber-600" />
+                <p>
+                  {mesElegido?.estado === "en_curso" &&
+                    `El mes de ${nombreMes(periodo)} todavía no termina. `}
+                  {mesAnteriorSinPagar &&
+                    `La empresa aún debe ${nombreMes(mesAnteriorSinPagar)}. `}
+                  Confirma que el pago sí es de {nombreMes(periodo)}.
+                </p>
+              </div>
+            )}
+          </fieldset>
 
           {/* TARJETA DE RESUMEN DE LA EMPRESA */}
           <div className="rounded-xl border border-border/80 bg-muted/30 p-4 space-y-3">
@@ -238,13 +335,15 @@ export function LiberarPagosDialog({
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 pt-2 border-t border-border/50 text-xs">
               <div>
                 <p className="text-muted-foreground flex items-center gap-1">
-                  <Calendar className="size-3" /> Periodo
+                  <Calendar className="size-3" /> Mes que paga
                 </p>
-                <p className="font-semibold text-foreground mt-0.5">{periodoLabel || periodo}</p>
+                <p className="font-semibold text-foreground mt-0.5">
+                  {periodo ? nombreMes(periodo) : "Sin elegir"}
+                </p>
               </div>
               <div>
                 <p className="text-muted-foreground flex items-center gap-1">
-                  <Wallet className="size-3" /> Total del periodo
+                  <Wallet className="size-3" /> Total del mes
                 </p>
                 <p className="font-semibold text-primary mt-0.5">{formatCOP(totalCobrar)}</p>
               </div>
@@ -276,10 +375,10 @@ export function LiberarPagosDialog({
               )}
               <div>
                 <p className="text-muted-foreground flex items-center gap-1">
-                  <CheckCircle2 className="size-3" /> Adelantos pagados
+                  <CheckCircle2 className="size-3" /> Empleados
                 </p>
                 <p className="font-semibold text-foreground mt-0.5">
-                  {solicitudesCount} solicitud{solicitudesCount === 1 ? "" : "es"}
+                  {mesElegido?.empleados ?? "—"}
                 </p>
               </div>
             </div>
@@ -424,19 +523,19 @@ export function LiberarPagosDialog({
             type="button"
             onClick={handleConfirm}
             disabled={
-              submitting || !montoRecibido || (!!noCuadra && !aceptarDiferencia) || requiereNota
+              submitting || !periodo || !montoRecibido || (!!noCuadra && !aceptarDiferencia) || requiereNota
             }
             className="rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white shadow-md shadow-emerald-600/20 font-semibold"
           >
             {submitting ? (
               <>
                 <Loader2 className="size-4 mr-2 animate-spin" />
-                Liberando pagos…
+                Registrando…
               </>
             ) : (
               <>
                 <ShieldCheck className="size-4 mr-2" />
-                Confirmar y Liberar Saldo
+                {periodo ? `Registrar pago de ${nombreMes(periodo)}` : "Elige el mes"}
               </>
             )}
           </Button>
