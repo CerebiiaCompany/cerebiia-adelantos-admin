@@ -209,6 +209,11 @@ export function CarteraCobroPanel({ refreshKey = 0, onOpenEmpresa }: Props) {
                 >
                   <td>
                     <div className="font-semibold">{e.empresa_nombre}</div>
+                    {!e.empresa_activa && (
+                      <div className="text-xs font-semibold text-destructive">
+                        Suspendida, con deuda por cobrar
+                      </div>
+                    )}
                     <div className="text-xs text-muted-foreground">
                       NIT {e.empresa_nit}
                       {!e.liberacion_automatica && " · liberación automática desactivada"}

@@ -187,6 +187,8 @@ export type CarteraEmpresaApi = {
   empresa_id: string;
   empresa_nombre: string;
   empresa_nit: string;
+  /** false = suspendida, pero todavía debe dinero. */
+  empresa_activa: boolean;
   liberacion_automatica: boolean;
   estado_cartera: EstadoCarteraApi;
   dias_mora: number;
@@ -322,6 +324,45 @@ export type CambioPoliticaApi = {
 export function getCambiosPolitica(empresaId: string) {
   return apiRequest<CambioPoliticaApi[]>(`${BASE}/empresas/${empresaId}/cambios/`, {
     auth: true,
+  });
+}
+
+export type RecordatorioCobroApi = {
+  id: string;
+  concepto: "periodo" | "saldo";
+  periodo: string;
+  monto: string;
+  /** Separados por coma, como salieron en ese envío. */
+  destinatarios: string;
+  asunto: string;
+  estado: "enviando" | "enviado" | "fallido";
+  error: string | null;
+  created_at: string;
+  enviado_en: string | null;
+};
+
+export type RecordatoriosEmpresaApi = {
+  /** false = falta configurar Brevo en el servidor: no sale ningún correo. */
+  configurado: boolean;
+  /** Correo con el que la empresa entra al portal. */
+  correo_ingreso: string;
+  /** Hasta 3; vacío = los recordatorios llegan al correo de ingreso. */
+  correos_cobro: string[];
+  recordatorios: RecordatorioCobroApi[];
+};
+
+/** Correos de cobro enviados a la empresa. */
+export function getRecordatoriosCobro(empresaId: string) {
+  return apiRequest<RecordatoriosEmpresaApi>(`${BASE}/empresas/${empresaId}/recordatorios/`, {
+    auth: true,
+  });
+}
+
+export function actualizarCorreosCobro(empresaId: string, correos: string[]) {
+  return apiRequest<RecordatoriosEmpresaApi>(`${BASE}/empresas/${empresaId}/recordatorios/`, {
+    method: "PUT",
+    auth: true,
+    body: JSON.stringify({ correos }),
   });
 }
 

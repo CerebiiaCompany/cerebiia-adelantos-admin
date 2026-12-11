@@ -6,12 +6,14 @@ import {
   CalendarClock,
   CheckCircle2,
   History,
+  Mail,
   Loader2,
   Play,
   ReceiptText,
   ShieldAlert,
   Wallet,
 } from "lucide-react";
+import { RecordatoriosCobroPanel } from "@/components/admin/recordatorios-cobro-panel";
 import { SaldoEmpresaPanel } from "@/components/admin/saldo-empresa-panel";
 import {
   Dialog,
@@ -266,6 +268,10 @@ export function LiberacionCupoDialog({ empresa, onOpenChange, onChanged }: Props
                 <Wallet className="size-4 mr-1.5" />
                 Saldo
               </TabsTrigger>
+              <TabsTrigger value="correos">
+                <Mail className="size-4 mr-1.5" />
+                Correos
+              </TabsTrigger>
               <TabsTrigger value="config">Condiciones</TabsTrigger>
               <TabsTrigger value="historial">
                 <History className="size-4 mr-1.5" />
@@ -299,6 +305,10 @@ export function LiberacionCupoDialog({ empresa, onOpenChange, onChanged }: Props
                   onChanged?.();
                 }}
               />
+            </TabsContent>
+
+            <TabsContent value="correos" className="mt-4">
+              <RecordatoriosCobroPanel empresaId={estado.empresa_id} />
             </TabsContent>
 
             <TabsContent value="config" className="space-y-4 mt-4">
