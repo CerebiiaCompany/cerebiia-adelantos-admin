@@ -7,6 +7,8 @@ import { useAdelantosFilters } from "@/lib/adelantos-filters";
 import { exportAdelantosExcel } from "@/lib/export-adelantos-excel";
 import { useAdelantoParametros } from "@/hooks/use-adelanto-parametros";
 import { useSolicitudesAdmin } from "@/hooks/use-solicitudes-admin";
+import { useAutoRefresh } from "@/hooks/use-auto-refresh";
+import { AutoRefreshIndicator } from "@/components/admin/auto-refresh-indicator";
 import { buildSolicitudesApiParams } from "@/lib/solicitudes-filter-params";
 import { listarEmpresas } from "@/lib/api/empresas";
 import type { Empresa } from "@/lib/admin-store";
@@ -120,6 +122,8 @@ function AdelantosPage() {
     setPage,
     count,
     totalPages,
+    lastUpdated,
+    silentFailed,
   } = useSolicitudesAdmin(apiParams);
   const empresas = empresasCatalog;
 
@@ -410,6 +414,37 @@ function AdelantosPage() {
     }
   };
 
+  // ── Actualización automática: trae solicitudes nuevas sin recargar la página ──
+  // Se pausa mientras hay una acción o confirmación abierta, para que la lista no
+  // cambie bajo el cursor. La selección de la dispersión se guarda por id y se conserva.
+  const accionEnCurso =
+    apiLoading ||
+    bulkLoading !== null ||
+    confirmBulk !== null ||
+    pendingEstado !== null ||
+    paying !== null ||
+    rejecting !== null;
+  const conteoPrevio = useRef<{ params: string; count: number } | null>(null);
+  const paramsActuales = JSON.stringify(apiParams ?? {});
+
+  const refrescarEnSilencio = useCallback(async () => {
+    const antes = conteoPrevio.current;
+    const nuevo = await reload({ silent: true });
+    if (nuevo === undefined) return;
+    if (antes && antes.params === paramsActuales && nuevo > antes.count) {
+      const n = nuevo - antes.count;
+      toast.info(
+        n === 1 ? "Llegó 1 solicitud de adelanto nueva." : `Llegaron ${n} solicitudes de adelanto nuevas.`,
+      );
+    }
+  }, [reload, paramsActuales]);
+
+  useEffect(() => {
+    conteoPrevio.current = { params: paramsActuales, count };
+  }, [count, paramsActuales]);
+
+  useAutoRefresh(refrescarEnSilencio, { enabled: !accionEnCurso });
+
   const pendientesSolicitados = useMemo(
     () =>
       adelantos
@@ -439,15 +474,18 @@ function AdelantosPage() {
         title="Adelantos"
         subtitle="Consulta y gestiona las solicitudes de adelanto realizadas por los empleados."
         aside={
-          <Button
-            type="button"
-            variant="outline"
-            className="gap-1.5 border-destructive/40 text-destructive hover:bg-destructive/5 hover:text-destructive"
-            onClick={() => setRebote({})}
-          >
-            <Undo2 className="size-4" />
-            Reportar pago rebotado
-          </Button>
+          <>
+            <AutoRefreshIndicator lastUpdated={lastUpdated} failed={silentFailed} />
+            <Button
+              type="button"
+              variant="outline"
+              className="gap-1.5 border-destructive/40 text-destructive hover:bg-destructive/5 hover:text-destructive"
+              onClick={() => setRebote({})}
+            >
+              <Undo2 className="size-4" />
+              Reportar pago rebotado
+            </Button>
+          </>
         }
       />
 

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { listSolicitudesAdmin } from "@/lib/api/adelantos";
 import { solicitudesListToAdelantos } from "@/lib/adelantos-mapper";
 import type { Adelanto } from "@/lib/admin-store";
@@ -27,6 +27,11 @@ export function useSolicitudesAdmin(
   const [count, setCount] = useState(0);
   const [loading, setLoading] = useState(enabled);
   const [error, setError] = useState<string | null>(null);
+  const [lastUpdated, setLastUpdated] = useState<Date | null>(null);
+  const [silentFailed, setSilentFailed] = useState(false);
+  // Cada carga lleva un número: si llega tarde la respuesta de una carga anterior
+  // (otro filtro, otra página), se descarta y no pisa los datos nuevos.
+  const ultimaCarga = useRef(0);
 
   const paramsKey = useMemo(() => JSON.stringify(apiParams ?? {}), [apiParams]);
 
@@ -35,33 +40,54 @@ export function useSolicitudesAdmin(
     setPage(1);
   }, [paramsKey]);
 
-  const reload = useCallback(async () => {
-    if (!enabled) return;
-    setLoading(true);
-    setError(null);
-    try {
-      const filters = paramsKey
-        ? (JSON.parse(paramsKey) as Omit<ListSolicitudesAdminParams, "page" | "page_size">)
-        : undefined;
-      const res = await listSolicitudesAdmin({
-        ...filters,
-        page,
-        page_size: pageSize,
-      });
-      setAdelantos(solicitudesListToAdelantos(res.results));
-      setCount(res.count);
-    } catch (err) {
-      setError(
-        err instanceof ApiError
-          ? err.message
-          : "No se pudieron cargar las solicitudes desde el servidor.",
-      );
-      setAdelantos([]);
-      setCount(0);
-    } finally {
-      setLoading(false);
-    }
-  }, [enabled, paramsKey, page, pageSize]);
+  /**
+   * `silent`: refresco automático. No muestra "Cargando…" ni borra la tabla si falla;
+   * los datos visibles solo cambian cuando llega una respuesta buena.
+   */
+  const reload = useCallback(
+    async ({ silent = false }: { silent?: boolean } = {}): Promise<number | undefined> => {
+      if (!enabled) return undefined;
+      const carga = ++ultimaCarga.current;
+      if (!silent) {
+        setLoading(true);
+        setError(null);
+      }
+      try {
+        const filters = paramsKey
+          ? (JSON.parse(paramsKey) as Omit<ListSolicitudesAdminParams, "page" | "page_size">)
+          : undefined;
+        const res = await listSolicitudesAdmin({
+          ...filters,
+          page,
+          page_size: pageSize,
+        });
+        if (carga !== ultimaCarga.current) return undefined;
+        setAdelantos(solicitudesListToAdelantos(res.results));
+        setCount(res.count);
+        setError(null);
+        setSilentFailed(false);
+        setLastUpdated(new Date());
+        return res.count;
+      } catch (err) {
+        if (carga !== ultimaCarga.current) return undefined;
+        if (silent) {
+          setSilentFailed(true);
+          return undefined;
+        }
+        setError(
+          err instanceof ApiError
+            ? err.message
+            : "No se pudieron cargar las solicitudes desde el servidor.",
+        );
+        setAdelantos([]);
+        setCount(0);
+        return undefined;
+      } finally {
+        if (carga === ultimaCarga.current) setLoading(false);
+      }
+    },
+    [enabled, paramsKey, page, pageSize],
+  );
 
   useEffect(() => {
     void reload();
@@ -79,5 +105,7 @@ export function useSolicitudesAdmin(
     pageSize,
     count,
     totalPages,
+    lastUpdated,
+    silentFailed,
   };
 }

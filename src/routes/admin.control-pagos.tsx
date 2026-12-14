@@ -27,6 +27,8 @@ import { AdminPageHeader } from "@/components/admin/admin-page-header";
 import { AdminMetricCard } from "@/components/admin/admin-metric-card";
 import { AnimatedNumber } from "@/components/admin/animated-number";
 import { useModuleAnimationKey } from "@/hooks/use-module-animation-key";
+import { useAutoRefresh } from "@/hooks/use-auto-refresh";
+import { AutoRefreshIndicator } from "@/components/admin/auto-refresh-indicator";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -131,6 +133,8 @@ function ControlPagosPage() {
   const [loading, setLoading] = useState(true);
   const [actionKey, setActionKey] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [lastUpdated, setLastUpdated] = useState<Date | null>(null);
+  const [silentFailed, setSilentFailed] = useState(false);
   const [mobileFiltrosOpen, setMobileFiltrosOpen] = useState(false);
   const [liberarModalEmpresa, setLiberarModalEmpresa] = useState<ControlPagoEmpresaApi | null>(null);
   const [liberarModalOpen, setLiberarModalOpen] = useState(false);
@@ -209,12 +213,18 @@ function ControlPagosPage() {
     };
   }, [empresaId]);
 
-  const load = useCallback(async () => {
+  /**
+   * `silent`: refresco automático. No muestra el spinner ni borra la tabla si falla;
+   * los datos visibles solo cambian cuando llega una respuesta buena.
+   */
+  const load = useCallback(async ({ silent = false }: { silent?: boolean } = {}) => {
     if (!selected) return;
     // Al cambiar de mes, ignorar respuestas del mes anterior que lleguen tarde.
     const carga = ++ultimaCarga.current;
-    setLoading(true);
-    setError(null);
+    if (!silent) {
+      setLoading(true);
+      setError(null);
+    }
     try {
       const [control, cuentasData] = await Promise.all([
         getControlPagos({
@@ -230,8 +240,14 @@ function ControlPagosPage() {
       if (carga !== ultimaCarga.current) return;
       setRows(control);
       setCuentas(cuentasData);
+      setSilentFailed(false);
+      setLastUpdated(new Date());
     } catch (err) {
       if (carga !== ultimaCarga.current) return;
+      if (silent) {
+        setSilentFailed(true);
+        return;
+      }
       setError(err instanceof ApiError ? err.message : "No se pudo cargar el control de pagos.");
       setRows([]);
       setCuentas([]);
@@ -243,6 +259,15 @@ function ControlPagosPage() {
   useEffect(() => {
     void load();
   }, [load]);
+
+  // ── Actualización automática: refresca la tabla y la cartera sin recargar ──
+  // Se pausa mientras se sube un archivo, se registra un pago o se edita la política.
+  const accionEnCurso = actionKey !== null || liberarModalOpen || politicaEmpresa !== null;
+  const refrescarEnSilencio = useCallback(async () => {
+    setCarteraKey((k) => k + 1);
+    await load({ silent: true });
+  }, [load]);
+  useAutoRefresh(refrescarEnSilencio, { enabled: !accionEnCurso });
 
   const cuentaPorEmpresa = useMemo(() => {
     const map = new Map<string, CuentaCobroApi>();
@@ -344,6 +369,7 @@ function ControlPagosPage() {
         eyebrow="Operaciones"
         title="Control de pagos"
         subtitle="Resumen mensual por empresa y cuentas de cobro. Sube el PDF de la cuenta de cobro y descarga el Excel de referencia de nómina (multi-cuota) para descuentos."
+        aside={<AutoRefreshIndicator lastUpdated={lastUpdated} failed={silentFailed} />}
       />
 
       {error && (
