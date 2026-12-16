@@ -95,7 +95,7 @@ export function BancosHabilitadosPanel() {
     const q = busqueda.trim().toLowerCase();
     if (!q) return bancos;
     return bancos.filter(
-      (b) => b.nombre.toLowerCase().includes(q) || b.codigo.toLowerCase().includes(q),
+      (b) => b.nombre.toLowerCase().includes(q) || (b.codigo ?? "").toLowerCase().includes(q),
     );
   }, [bancos, busqueda]);
 
@@ -192,7 +192,9 @@ export function BancosHabilitadosPanel() {
               filtrados.map((banco) => (
                 <tr key={banco.id} className="admin-table-row">
                   <td className="admin-table-td font-medium">{banco.nombre}</td>
-                  <td className="admin-table-td font-mono text-sm">{banco.codigo}</td>
+                  <td className="admin-table-td font-mono text-sm">
+                    {banco.codigo || <span className="text-muted-foreground">—</span>}
+                  </td>
                   <td className="admin-table-td text-right tabular-nums">{banco.empleados}</td>
                   <td className="admin-table-td">
                     <div className="flex items-center gap-2">
@@ -309,7 +311,7 @@ function BancoEditorDialog({
     setError(null);
     if (estado?.modo === "editar") {
       setNombre(estado.banco.nombre);
-      setCodigo(estado.banco.codigo);
+      setCodigo(estado.banco.codigo ?? "");
       setHabilitado(estado.banco.habilitado);
     } else {
       setNombre("");
@@ -322,18 +324,18 @@ function BancoEditorDialog({
     e.preventDefault();
     const n = nombre.trim();
     const c = codigo.trim();
-    if (!n || !c) {
-      setError("El nombre y el código son obligatorios.");
+    if (!n) {
+      setError("El nombre es obligatorio.");
       return;
     }
     setGuardando(true);
     setError(null);
     try {
       if (estado?.modo === "editar") {
-        await actualizarBanco(estado.banco.id, { nombre: n, codigo: c });
+        await actualizarBanco(estado.banco.id, { nombre: n, codigo: c || null });
         toast.success("Banco actualizado");
       } else {
-        await crearBanco({ nombre: n, codigo: c, habilitado });
+        await crearBanco({ nombre: n, codigo: c || null, habilitado });
         toast.success("Banco creado");
       }
       await onSaved();
@@ -351,7 +353,8 @@ function BancoEditorDialog({
           <DialogHeader>
             <DialogTitle>{estado?.modo === "editar" ? "Editar banco" : "Nuevo banco"}</DialogTitle>
             <DialogDescription>
-              El código es el código ACH/compensación que usa el archivo de dispersión.
+              El código es el código ACH/compensación que usa el archivo de dispersión. Es opcional
+              (las llaves, por ejemplo, no tienen código).
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-1.5">
@@ -365,13 +368,13 @@ function BancoEditorDialog({
             />
           </div>
           <div className="space-y-1.5">
-            <Label htmlFor="banco-codigo">Código</Label>
+            <Label htmlFor="banco-codigo">Código (opcional)</Label>
             <Input
               id="banco-codigo"
               value={codigo}
               maxLength={20}
               onChange={(e) => setCodigo(e.target.value)}
-              placeholder="Ej.: 007"
+              placeholder="Ej.: 007 — vacío si no aplica"
             />
           </div>
           {estado?.modo === "crear" && (

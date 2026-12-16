@@ -4,7 +4,8 @@ import { apiRequest } from "./client";
 export interface BancoAdmin {
   id: string;
   nombre: string;
-  codigo: string;
+  /** Código ACH/compensación. `null` si el destino no tiene (p. ej. llaves). */
+  codigo: string | null;
   /** Si hoy se le puede enviar dinero. */
   habilitado: boolean;
   /** Empleados que tienen su cuenta en este banco. */
@@ -26,7 +27,8 @@ export interface CambioBanco {
 
 export interface GuardarBancoPayload {
   nombre?: string;
-  codigo?: string;
+  /** Cadena vacía o `null` = sin código. */
+  codigo?: string | null;
   habilitado?: boolean;
 }
 
@@ -36,7 +38,9 @@ export function listarBancosAdmin() {
   return apiRequest<BancoAdmin[]>(BASE, { auth: true });
 }
 
-export function crearBanco(payload: Required<Pick<GuardarBancoPayload, "nombre" | "codigo">> & GuardarBancoPayload) {
+export function crearBanco(
+  payload: Required<Pick<GuardarBancoPayload, "nombre">> & GuardarBancoPayload,
+) {
   return apiRequest<BancoAdmin>(BASE, {
     method: "POST",
     auth: true,
